@@ -64,6 +64,8 @@ Views.admissions = function (el) {
     ${statCard('support_agent', '컨설팅 희망', `${paid.length + intro.length}명`, `유료 ${paid.length} · 소개 ${intro.length}`)}
   </div>
 
+  ${Views._admSuneung(rosterIds)}
+
   <!-- 최종 원서 접수 현황 (2026-09 재조사) -->
   <section class="card overflow-hidden mb-4">
     <div class="px-5 py-3.5 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
@@ -178,4 +180,37 @@ Views.admissions = function (el) {
     drawRows();
   }));
   drawRows();
+};
+
+// ── 수능 가채점과 수시 결과 (2026-11 수능 이후). 데이터는 비공개 GAS 스냅샷 suneung에서만 받는다 ──
+Views._admSuneung = function (rosterIds) {
+  const SN = window.SUNEUNG || {};
+  const rows = Object.keys(SN).map(id => ({ id, st: App.studentOf(id), r: SN[id] })).filter(x => x.st)
+    .sort((a, b) => a.st.name.localeCompare(b.st.name, 'ko'));
+  const none = [...rosterIds].filter(id => !SN[id]).map(id => App.studentOf(id)).filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const cell = v => v ? U.esc(v) : '<span class="text-on-surface-variant">—</span>';
+  const tone = v => /미충족|불합격|탈락|못/.test(v || '') ? 'text-red-500' : (/충족|합격|붙/.test(v || '') ? 'text-secondary font-semibold' : '');
+  return `<section class="card overflow-hidden mb-4">
+    <div class="px-5 py-3.5 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
+      <h2 class="font-bold text-[16px] flex items-center gap-2"><span class="material-symbols-outlined text-secondary text-[20px]">grading</span>수능 가채점과 수시 결과 <span class="text-on-surface-variant font-normal text-[13px]">2027 수능(11/19) 이후 학생 답장 기준, 기록 ${rows.length}/${rosterIds.size}명</span></h2>
+    </div>
+    <div class="overflow-x-auto"><table class="tbl min-w-[980px]">
+      <thead><tr><th class="w-20">이름</th><th class="w-28">국어</th><th class="w-24">수학</th><th class="w-16">영어</th><th class="w-28">탐구</th><th>최저</th><th>1차와 결과</th><th>메모</th></tr></thead>
+      <tbody>${rows.map(({ id, st, r }) => `<tr class="row-click" onclick="location.hash='#students/${id}'">
+        <td class="font-bold">${U.esc(st.name)}</td>
+        <td class="text-[13px]">${cell(r.kor)}</td>
+        <td class="text-[13px]">${cell(r.math)}</td>
+        <td class="text-[13px]">${cell(r.eng)}</td>
+        <td class="text-[13px]">${cell(r.tam)}</td>
+        <td class="text-[13px] ${tone(r.min)}">${cell(r.min)}</td>
+        <td class="text-[13px] ${tone(r.first)}">${cell(r.first)}</td>
+        <td class="text-[12px] text-on-surface-variant">${cell(r.note)}${r.src ? `<div class="opacity-70 mt-0.5">${U.esc(r.src)}</div>` : ''}</td>
+      </tr>`).join('') || `<tr><td colspan="8" class="text-center text-on-surface-variant py-6">아직 기록이 없습니다.</td></tr>`}</tbody>
+    </table></div>
+    ${none.length ? `<div class="px-5 py-3 border-t border-outline-variant flex flex-wrap items-center gap-2">
+      <span class="chip border text-on-surface-variant border-outline-variant font-bold">아직 소식 없음 ${none.length}명</span>
+      ${none.map(s => `<button class="chip border text-on-surface-variant border-outline-variant hover:opacity-80" onclick="location.hash='#students/${s.id}'">${U.esc(s.name)}</button>`).join(' ')}
+    </div>` : ''}
+  </section>`;
 };

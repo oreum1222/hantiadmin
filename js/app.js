@@ -288,6 +288,7 @@ window.App = {
       const s = ((await res.json()) || {}).snapshots || {};
       window.ADMISSIONS = s.admissions || {};
       window.ADMISSIONS_FINAL = s.admissionsFinal || {};
+      window.SUNEUNG = s.suneung || {};
       window.REVIEW = s.review || {};
       window.ENROLL_START = s.enrollStart || {};
       window.FA_SNAPSHOT = s.fa || [];
