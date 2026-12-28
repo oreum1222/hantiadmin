@@ -2,6 +2,46 @@
 // 원본: 가경T 폰 스크린샷 중 폰트 캡처. 이미지는 font-archive/ 폴더.
 window.FONT_ARCHIVE = [
  {
+  "img": "font-archive/20261228_DhAUZPEAJFB_2.jpg?v=3",
+  "date": "2026.12.28",
+  "fonts": [
+   "OG르네상스의 비밀체"
+  ],
+  "note": "designer.nye 연말 디자인용 무료 한글 폰트 5종 1/5, 눈누 이름 'OG 르네상스 비밀', 상업용 무료, 파일 수정 금지, noonnu.cc/font_page/1287"
+ },
+ {
+  "img": "font-archive/20261228_DhAUZPEAJFB_3.jpg?v=3",
+  "date": "2026.12.28",
+  "fonts": [
+   "산하엽"
+  ],
+  "note": "designer.nye 연말 디자인용 무료 한글 폰트 5종 2/5, Diphylleia, 구글 폰트(OFL), 상업용 무료, noonnu.cc/font_page/1346"
+ },
+ {
+  "img": "font-archive/20261228_DhAUZPEAJFB_4.jpg?v=3",
+  "date": "2026.12.28",
+  "fonts": [
+   "Mapo 다카포"
+  ],
+  "note": "designer.nye 연말 디자인용 무료 한글 폰트 5종 3/5, 마포다카포(마포구), 상업용 무료, 파일 수정 금지, 출처 표기 권장, noonnu.cc/font_page/379"
+ },
+ {
+  "img": "font-archive/20261228_DhAUZPEAJFB_5.jpg?v=3",
+  "date": "2026.12.28",
+  "fonts": [
+   "부크크 명조"
+  ],
+  "note": "designer.nye 연말 디자인용 무료 한글 폰트 5종 4/5, 2가지 굵기, 상업용 무료, 파일 수정 금지, 출처 표기 권장, noonnu.cc/font_page/1084"
+ },
+ {
+  "img": "font-archive/20261228_DhAUZPEAJFB_6.jpg?v=3",
+  "date": "2026.12.28",
+  "fonts": [
+   "리틱체"
+  ],
+  "note": "designer.nye 연말 디자인용 무료 한글 폰트 5종 5/5, 3가지 굵기, 장체와 평체, 인쇄와 영상 무료, 웹 탑재와 전자책 임베딩 금지, noonnu.cc/font_page/2010"
+ },
+ {
   "img": "font-archive/20261028_De1InjdASkr_1.jpg?v=3",
   "date": "2026.10.28",
   "fonts": [
