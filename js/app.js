@@ -22,6 +22,8 @@ window.App = {
   db: null, role: '', name: '', view: 'home',
 
   // DB 조회 헬퍼
+  // 그 날짜의 담당 조교
+  classStaff(info, date) { return info.staff.filter(x => x.from <= date).pop().who; },
   courseOf(id) { return App.db.courses.find(c => c.id === id); },
   studentOf(id) { return App.db.students.find(s => s.id === id); },
   sessionOf(id) { return App.db.sessions.find(s => s.id === id); },
@@ -227,6 +229,7 @@ window.App = {
     void main.offsetWidth; // 리플로우로 애니메이션 재시작
     main.className += ' view-fade';
     Views[App.view](main);
+    Counsel.check();
     Watch.check();
   },
 

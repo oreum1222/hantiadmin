@@ -27,10 +27,10 @@ Views.tasks = function (el) {
     { id: id + '-after', phase: 2, when: t.after, task: '마무리', subs: ['남겨서 질문 받기', '지난 결석생 자료 주기', '출석부 완결하고 사진을 단톡에 올리기 (날짜와 반 이름 함께)'], done: '출석부에 빈칸이 없고 사진을 단톡에 올림' },
   ];
   const BOARDS = [
-    { id: 'hw', course: 'y27-mexx-hwaeon', name: '화법과 언어', time: '일 10:00~13:30', items: sunday('hw', { print: '09:05', rec: '09:50', give: '09:55', collect: '10:00~10:10', after: '13:30 이후' }) },
-    { id: 'su', course: 'y27-mexx-h2-suneung', name: '고2 수능', time: '일 14:00~17:30', items: sunday('su', { print: '13:05', rec: '13:50', give: '13:55', collect: '14:00~14:10', after: '17:30 이후',
+    { id: 'hw', course: 'y27-mexx-hwaeon', items: sunday('hw', { print: '09:05', rec: '09:50', give: '09:55', collect: '10:00~10:10', after: '13:30 이후' }) },
+    { id: 'su', course: 'y27-mexx-h2-suneung', items: sunday('su', { print: '13:05', rec: '13:50', give: '13:55', collect: '14:00~14:10', after: '17:30 이후',
       printNote: '오전 수업이 13:30에 끝나 사이가 30분뿐. 오전 수업이 끝나기 전에 세어 두기' }) },
-    { id: 'wi', course: 'y27-mexx-winter-hwaeon', name: '윈터스쿨 화법과 언어', time: '월 09:00~12:30', last: '마무리', items: [
+    { id: 'wi', course: 'y27-mexx-winter-hwaeon', last: '마무리', items: [
       { id: 'wi-ready', phase: 0, when: '08:00 전후', task: '도착해서 준비', subs: ['시험지와 좌석표 준비', '입력용 기기 충전 확인', '오늘 할 일과 담당자를 단톡에 적기'] },
       { id: 'wi-test', phase: 1, when: '09:00~09:15', task: '복습 시험 감독', note: '늦어도 09:20에 마침. 돌아다니며 부정행위 방지' },
       { id: 'wi-mark', phase: 1, when: '시험 직후', task: '채점과 시험지 걷기', note: '조교가 앞에서 뒤로 자리 순서대로 직접 걷기', subs: ['자가 채점하고 점수 적게 하기', '시험지 걷기', '같은 시험지를 새것으로 다시 배부'] },
@@ -120,6 +120,8 @@ Views.tasks = function (el) {
   </div>
   ${tabBar}
 
+  <div id="counsel-board"></div>
+
   <div id="watch-board"></div>
 
   <div id="push-card" class="card p-4 mb-6"></div>
@@ -153,6 +155,7 @@ Views.tasks = function (el) {
   </div>
   <div id="tk-list" class="space-y-2.5"></div>`;
 
+  Counsel.board(document.getElementById('counsel-board'));
   Watch.board(document.getElementById('watch-board'));
   document.getElementById('tk-worker').addEventListener('change', e => { localStorage.setItem('hanti-admin-worker', e.target.value); });
 
@@ -160,19 +163,19 @@ Views.tasks = function (el) {
   function boardState(b) {
     if (b.term) return { on: inTerm, text: inTerm ? '' : '방학에는 하지 않습니다' };
     const dates = (App.db.sessions || []).filter(x => x.courseId === b.course && !x.isVideo).map(x => String(x.date).slice(0, 10)).sort();
-    if (!dates.length) return { on: true, text: '' };
+    if (!dates.length) return { on: true, text: '', date: U.today() };
     const from = weekKey(), e = new Date(from + 'T00:00:00'); e.setDate(e.getDate() + 7);
     const to = e.getFullYear() + '-' + String(e.getMonth() + 1).padStart(2, '0') + '-' + String(e.getDate()).padStart(2, '0');
     const md = d => +d.slice(5, 7) + '월 ' + +d.slice(8, 10) + '일';
     const now = dates.find(d => d > from && d <= to), next = dates.find(d => d > to);
-    if (now) return { on: true, text: md(now) + ' 수업' };
-    return { on: false, text: next ? '이번 주 수업 없음, 다음 수업 ' + md(next) : '수업이 모두 끝났습니다' };
+    if (now) return { on: true, text: md(now) + ' 수업', date: now };
+    return { on: false, date: next || dates[dates.length - 1], text: next ? '이번 주 수업 없음, 다음 수업 ' + md(next) : '수업이 모두 끝났습니다' };
   }
   function drawRoutine() {
     const chk = loadRoutine().checks;
     const leafIds = r => r.subs ? r.subs.map((_, i) => r.id + '-' + i) : [r.id];
     const doneN = ids => ids.filter(id => chk[id]).length;
-    const boards = BOARDS.map(b => ({ ...b, st: boardState(b), leaves: b.items.flatMap(leafIds) }));
+    const boards = BOARDS.map(b => ({ ...CONFIG.CLASS_INFO[b.course], ...b, st: boardState(b), leaves: b.items.flatMap(leafIds) }));
     const allLeaves = boards.filter(b => b.st.on).flatMap(b => b.leaves);
     const done = doneN(allLeaves), total = allLeaves.length;
     const by = c => c ? `<div class="text-on-surface-variant text-[11.5px] mt-0.5">✓ ${U.esc(c.by)} ${U.esc(c.at)}</div>` : '';
@@ -197,6 +200,7 @@ Views.tasks = function (el) {
           <span class="text-[13px] ${b.st.on ? 'text-secondary font-semibold' : 'text-on-surface-variant'}">${b.st.text}</span>
           ${b.st.on ? `<span class="ml-auto text-[13px] font-semibold ${n === b.leaves.length ? 'text-secondary' : 'text-on-surface-variant'}">${n}/${b.leaves.length}</span>` : ''}
         </summary>
+        ${b.staff ? `<p class="px-4 pb-3 text-[13.5px]"><span class="text-on-surface-variant">담당</span> <b>${App.classStaff(b, b.st.date).join(', ')}</b></p>` : ''}
         <div class="grid md:grid-cols-3 gap-4 px-4 pb-4">${used.map(([ph, ic, items]) => `<div>
           <div class="flex items-center gap-1.5 text-[13px] font-bold mb-2"><span class="material-symbols-outlined text-secondary text-[18px]">${ic}</span>${ph}</div>
           <div class="rounded-lg bg-surface-container-low/50 px-3.5">${items.map(r => itemHTML(r, b.st.on)).join('')}</div>
