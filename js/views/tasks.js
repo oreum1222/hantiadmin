@@ -104,6 +104,8 @@ Views.tasks = function (el) {
   </div>
   ${tabBar}
 
+  <div id="watch-board"></div>
+
   <div id="push-card" class="card p-4 mb-6"></div>
 
   <div id="push-routines"></div>
@@ -135,6 +137,7 @@ Views.tasks = function (el) {
   </div>
   <div id="tk-list" class="space-y-2.5"></div>`;
 
+  Watch.board(document.getElementById('watch-board'));
   document.getElementById('tk-worker').addEventListener('change', e => { localStorage.setItem('hanti-admin-worker', e.target.value); });
 
   // ── 정기 루틴 렌더 ──

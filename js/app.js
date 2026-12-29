@@ -227,6 +227,7 @@ window.App = {
     void main.offsetWidth; // 리플로우로 애니메이션 재시작
     main.className += ' view-fade';
     Views[App.view](main);
+    Watch.check();
   },
 
   // 뷰 새로고침 (저장 후 화면 갱신)
