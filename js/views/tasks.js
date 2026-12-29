@@ -1,5 +1,5 @@
 // ═══ 조교 확인 (운영진 업무 체크리스트) ═══
-// 상단: 매주 일요일 정기 루틴(수업 전/중/후) · 하단: 수시 업무(가경T 등록, 조교 완료 체크)
+// 상단: 반별 정기 루틴(수업 전/중/후) · 하단: 수시 업무(가경T 등록, 조교 완료 체크)
 Views.tasks = function (el) {
   // ── 상단 탭: 업무 체크 / 폰트 아카이브 (#tasks · #tasks/fonts) ──
   const tab = (location.hash.split('/')[1] === 'fonts') ? 'fonts' : 'work';
@@ -14,39 +14,45 @@ Views.tasks = function (el) {
   const worker = localStorage.getItem('hanti-admin-worker') || CONFIG.STAFF[1] || '실장';
   App.db.tasks || (App.db.tasks = []);
 
-  // ── 매주 일요일 정기 루틴 (MEXX 수업: 현대문법 내신 오전 / 수능 국어반 오후) ──
-  const ROUTINE = [
-    { id: 'am-print', phase: '수업 전', when: '일 09:05', cls: '현대문법 내신', staff: '규민·경은', task: '워크북 출력 부수 확인', note: '예담T 최종본·노션 기준' },
-    { id: 'pm-print', phase: '수업 전', when: '일 13:05', cls: '수능 국어반', staff: '규민·경은·채현·재희', task: '워크북 출력 부수 확인', note: '예담T 최종본·노션 기준' },
-    { id: 'he-handout', phase: '수업 전', when: '수업 전', cls: '화법과 언어', staff: '조교', task: '학교별 유인물 있는지 확인' },
-    { id: 'he-distribute', phase: '수업 전', when: '수업 전', cls: '화법과 언어', staff: '조교', task: '학교별 자료 배부 확인' },
-    { id: 'pm-b4', phase: '수업 전', when: '일 13:55', cls: '수능 국어반', staff: '규민·경은·채현·재희', task: '시험용 B4 시험지 배부', note: '수업 5분 전 꼭' },
-    { id: 'am-collect', phase: '수업 중', when: '일 09:55', cls: '현대문법 내신', staff: '규민·경은', task: '숙제 검사', subs: ['워크북 걷기', '워크북 과제 코멘트 작성 (학생 워크북에 기록 + 우리 단톡에 기록)', '모든 사항 단톡에 공유'] },
-    { id: 'am-missing', phase: '수업 중', when: '일 10:55', cls: '현대문법 내신', staff: '규민·경은', task: '과제 점검 시스템 미제출자 제출하게 하기', note: '학습 진단 등 · 하원 전 무조건' },
-    { id: 'am-observe', phase: '수업 중', when: '수업 중', cls: '현대문법 내신', staff: '규민·경은', task: '수업 중 학생 관찰', note: '수업 태도·이해도 등 특이사항 기록' },
-    { id: 'am-omr', phase: '수업 중', when: '수업 중', cls: '현대문법 내신', staff: '규민·경은', task: '숙제 검사 미제출자 OMR 배부 및 걷기', note: '꼭' },
-    { id: 'am-comment-up', phase: '수업 중', when: '수업 중', cls: '현대문법 내신', staff: '규민·경은', task: '숙제 조교 코멘트 단톡 업로드' },
-    { id: 'pm-collect', phase: '수업 중', when: '일 13:55', cls: '수능 국어반', staff: '규민·경은·채현·재희', task: '숙제 검사', subs: ['워크북 걷기', '워크북 과제 코멘트 작성 (학생 워크북에 기록 + 우리 단톡에 기록)', '모든 사항 단톡에 공유'] },
-    { id: 'pm-missing', phase: '수업 중', when: '일 14:55', cls: '수능 국어반', staff: '규민·경은·채현·재희', task: '과제 점검 시스템 미제출자 제출하게 하기', note: '하원 전 무조건' },
-    { id: 'pm-observe', phase: '수업 중', when: '수업 중', cls: '수능 국어반', staff: '규민·경은·채현·재희', task: '수업 중 학생 관찰', note: '수업 태도·이해도 등 특이사항 기록' },
-    { id: 'pm-omr', phase: '수업 중', when: '수업 중', cls: '수능 국어반', staff: '규민·경은·채현·재희', task: '숙제 검사 미제출자 OMR 배부 및 걷기', note: '꼭' },
-    { id: 'pm-comment-up', phase: '수업 중', when: '수업 중', cls: '수능 국어반', staff: '규민·경은·채현·재희', task: '숙제 조교 코멘트 단톡 업로드' },
-    { id: 'am-attend', phase: '수업 후', when: '일 11:55', cls: '현대문법 내신', staff: '규민·경은', task: '출석부 특이사항 점검 · 출석부 사진 단톡 공유' },
-    { id: 'pm-attend', phase: '수업 후', when: '일 15:55', cls: '수능 국어반', staff: '규민·경은·채현·재희', task: '출석부 특이사항 점검 · 출석부 사진 단톡 공유' },
+  // ── 정기 루틴 ── 2027 겨울 「현장 조교 교육 자료」(4~5쪽)의 시간표. 시각이나 할 일이 바뀌면 여기만 고친다.
+  // 학교별 유인물처럼 내신 기간에만 하는 일은 '학기 중'(term)에 둔다. 방학에는 접혀 있고 TERM_FROM부터 체크할 수 있다.
+  const TERM_FROM = '2027-03-01', inTerm = U.today() >= TERM_FROM;
+  const sunday = (id, t) => [
+    { id: id + '-print', phase: 0, when: t.print, task: '워크북 부수, 시험용 B4 시험지 확인', note: t.printNote, done: '부족한 부수를 단톡에 알리고 인쇄까지 함' },
+    { id: id + '-rec', phase: 0, when: t.rec, task: '미디어실 녹화 버튼 누르기', note: '휴대폰 알람 맞춰 두기. 누른 사람이 단톡에 “녹화 시작”', done: '화면이 돌아가고 소리가 들어감' },
+    { id: id + '-give', phase: 0, when: t.give, task: '시험지와 자료 배부', done: '결석 자리까지 표시됨' },
+    { id: id + '-collect', phase: 1, when: t.collect, task: '숙제 걷기', subs: ['숙제 제출 안내', '워크북 걷기', '안 낸 학생에게 OMR 나눠 주기'], done: '미제출자 이름과 이유가 단톡에 있음' },
+    { id: id + '-class', phase: 1, when: '수업 중', task: '뒤편에서 할 일', subs: ['워크북 코멘트 쓰기 (워크북과 단톡에 모두)', '카메라 보기', '학생 집중도 관찰', '개념 수업 전에 워크북 돌려주기'] },
+    { id: id + '-break', phase: 1, when: '쉬는 시간', task: '개별 학생 챙기기', subs: ['신규 학생 대면 상담', '학습 진단', '못 걷은 워크북과 OMR 걷기', '숙제 온라인 미제출자 제출하게 하기 (집에 가기 전까지)'], done: '단톡의 할 일 목록에 담당자와 완료가 표시됨' },
+    { id: id + '-after', phase: 2, when: t.after, task: '마무리', subs: ['남겨서 질문 받기', '지난 결석생 자료 주기', '출석부 완결하고 사진을 단톡에 올리기 (날짜와 반 이름 함께)'], done: '출석부에 빈칸이 없고 사진을 단톡에 올림' },
+  ];
+  const BOARDS = [
+    { id: 'hw', course: 'y27-mexx-hwaeon', name: '화법과 언어', time: '일 10:00~13:30', items: sunday('hw', { print: '09:05', rec: '09:50', give: '09:55', collect: '10:00~10:10', after: '13:30 이후' }) },
+    { id: 'su', course: 'y27-mexx-h2-suneung', name: '고2 수능', time: '일 14:00~17:30', items: sunday('su', { print: '13:05', rec: '13:50', give: '13:55', collect: '14:00~14:10', after: '17:30 이후',
+      printNote: '오전 수업이 13:30에 끝나 사이가 30분뿐. 오전 수업이 끝나기 전에 세어 두기' }) },
+    { id: 'wi', course: 'y27-mexx-winter-hwaeon', name: '윈터스쿨 화법과 언어', time: '월 09:00~12:30', last: '마무리', items: [
+      { id: 'wi-ready', phase: 0, when: '08:00 전후', task: '도착해서 준비', subs: ['시험지와 좌석표 준비', '입력용 기기 충전 확인', '오늘 할 일과 담당자를 단톡에 적기'] },
+      { id: 'wi-test', phase: 1, when: '09:00~09:15', task: '복습 시험 감독', note: '늦어도 09:20에 마침. 돌아다니며 부정행위 방지' },
+      { id: 'wi-mark', phase: 1, when: '시험 직후', task: '채점과 시험지 걷기', note: '조교가 앞에서 뒤로 자리 순서대로 직접 걷기', subs: ['자가 채점하고 점수 적게 하기', '시험지 걷기', '같은 시험지를 새것으로 다시 배부'] },
+      { id: 'wi-letter', phase: 1, when: '시험, 수업 중', task: '소견서와 과제 안내문 최종 확인', note: '이름이나 내용이 틀리면 보내기 전에 선생님께 알리기' },
+      { id: 'wi-break', phase: 1, when: '쉬는 시간마다', task: '시스템 입력', subs: ['1순위: 숙제 미응답자가 교재를 들고 와 입력', '2순위: 학습 진단'] },
+      { id: 'wi-seat', phase: 1, when: '수업 중', task: '좌석표에 이름과 특징 기록', note: '조는 학생은 조용히 깨우기', done: '이름을 안 쓴 자리가 없음' },
+      { id: 'wi-end', phase: 2, when: '12:30 전', task: '봉투와 필기', subs: ['대봉투 작업하고 나눠 주기', '책에 도장 찍기', '지난주 필기 사진 찍기'], done: '봉투 배부와 필기 걷기까지 마침' },
+    ] },
+    { id: 'term', term: true, name: '학기 중에만 하는 일', time: '내신 기간', items: [
+      { id: 'term-handout', phase: 0, when: '수업 전', task: '학교별 유인물 있는지 확인' },
+      { id: 'term-give', phase: 0, when: '수업 전', task: '학교별 자료 배부 확인' },
+      { id: 'term-collect', phase: 1, when: '수업 중', task: '학교별 유인물 걷기' },
+    ] },
   ];
   const PHASES = [['수업 전', 'inventory_2'], ['수업 중', 'edit_note'], ['수업 후', 'fact_check']];
 
   // ── 매주 나가는 자료 준비 점검 (가경T·조교 공용) ──
   const MATERIALS = [
     { group: '화법과 언어', icon: 'record_voice_over', items: [
-      { id: 'mat-hy-1', label: '내신형 문항 모음 워크북' },
+      { id: 'mat-hy-6', label: '복습 워크북' },
       { id: 'mat-hy-2', label: '전주차 해설지 자료' },
       { id: 'mat-hy-3', label: '전주차 오답률 자료' },
-      { id: 'mat-hy-4', label: '학교별 유인물 자료', steps: [
-        { id: 'a', label: '제작 초안', by: '가경T' },
-        { id: 'b', label: '최종 편집', by: '조교' },
-        { id: 'c', label: '이번 주 없음', by: '' },
-      ] },
       { id: 'mat-hy-5', label: '숙제 검사 리포트 문자 발송' },
     ] },
     { group: '수능 국어', icon: 'menu_book', items: [
@@ -68,7 +74,16 @@ Views.tasks = function (el) {
       ] },
       { id: 'mat-su-4', label: '숙제 검사 리포트 문자 발송' },
     ] },
+    { group: '학기 중 내신 자료', icon: 'school', term: true, items: [
+      { id: 'mat-hy-1', label: '내신형 문항 모음 워크북' },
+      { id: 'mat-hy-4', label: '학교별 유인물 자료', steps: [
+        { id: 'a', label: '제작 초안', by: '가경T' },
+        { id: 'b', label: '최종 편집', by: '조교' },
+        { id: 'c', label: '이번 주 없음', by: '' },
+      ] },
+    ] },
   ];
+  const MATS = MATERIALS.filter(g => !g.term || inTerm), MATS_LATER = MATERIALS.filter(g => g.term && !inTerm);
 
   // 주(週) 식별: 가장 최근 지나간 '일요일 22:00'을 앵커로 (자료·정기 루틴 공통 기준)
   function weekKey() {
@@ -79,6 +94,7 @@ Views.tasks = function (el) {
   }
   // 정기 루틴 체크: 조교 공용(서버 저장, 숨김 시스템 레코드). 주가 바뀌면 자동 리셋.
   const RT_ID = 'sys-routine';
+  const openBoards = {};               // 접고 편 상태(체크할 때 다시 그려도 그대로 두려고)
   function loadRoutine() {
     const rec = (App.db.tasks || []).find(t => t.id === RT_ID);
     let st = {}; if (rec && rec.detail) { try { st = JSON.parse(rec.detail) || {}; } catch (e) { st = {}; } }
@@ -93,7 +109,7 @@ Views.tasks = function (el) {
   <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
     <div>
       <h1 class="text-2xl font-extrabold tracking-tight">조교 확인</h1>
-      <p class="text-on-surface-variant text-[14px] mt-1">매주 정기 루틴을 수업 전·중·후로 점검하고, 수시 업무를 완료 체크합니다.</p>
+      <p class="text-on-surface-variant text-[14px] mt-1">반마다 시간표를 따라 점검하고, 수시 업무를 완료 체크합니다.</p>
     </div>
     <div class="flex items-center gap-2 flex-wrap">
       <div class="flex items-center gap-2 text-[13px] text-on-surface-variant">나는
@@ -140,57 +156,64 @@ Views.tasks = function (el) {
   Watch.board(document.getElementById('watch-board'));
   document.getElementById('tk-worker').addEventListener('change', e => { localStorage.setItem('hanti-admin-worker', e.target.value); });
 
-  // ── 정기 루틴 렌더 ──
+  // ── 정기 루틴 렌더 ── 반마다 한 칸. 이번 주(일요일 22시~다음 일요일 22시)에 수업이 없는 반은 접어 둔다.
+  function boardState(b) {
+    if (b.term) return { on: inTerm, text: inTerm ? '' : '방학에는 하지 않습니다' };
+    const dates = (App.db.sessions || []).filter(x => x.courseId === b.course && !x.isVideo).map(x => String(x.date).slice(0, 10)).sort();
+    if (!dates.length) return { on: true, text: '' };
+    const from = weekKey(), e = new Date(from + 'T00:00:00'); e.setDate(e.getDate() + 7);
+    const to = e.getFullYear() + '-' + String(e.getMonth() + 1).padStart(2, '0') + '-' + String(e.getDate()).padStart(2, '0');
+    const md = d => +d.slice(5, 7) + '월 ' + +d.slice(8, 10) + '일';
+    const now = dates.find(d => d > from && d <= to), next = dates.find(d => d > to);
+    if (now) return { on: true, text: md(now) + ' 수업' };
+    return { on: false, text: next ? '이번 주 수업 없음, 다음 수업 ' + md(next) : '수업이 모두 끝났습니다' };
+  }
   function drawRoutine() {
     const chk = loadRoutine().checks;
     const leafIds = r => r.subs ? r.subs.map((_, i) => r.id + '-' + i) : [r.id];
-    const allLeaves = ROUTINE.flatMap(leafIds);
     const doneN = ids => ids.filter(id => chk[id]).length;
+    const boards = BOARDS.map(b => ({ ...b, st: boardState(b), leaves: b.items.flatMap(leafIds) }));
+    const allLeaves = boards.filter(b => b.st.on).flatMap(b => b.leaves);
     const done = doneN(allLeaves), total = allLeaves.length;
-    const leafRow = (lid, label, meta) => { const c = chk[lid]; return `
-      <label class="flex items-start gap-3 py-2.5 border-b border-outline-variant last:border-0 cursor-pointer">
-        <input type="checkbox" class="rt-chk mt-0.5 w-5 h-5 rounded text-secondary focus:ring-secondary cursor-pointer" data-id="${lid}" ${c ? 'checked' : ''}/>
-        <div class="min-w-0 flex-1 ${c ? 'opacity-55' : ''}">
-          ${meta ? `<div class="flex items-center gap-1.5 flex-wrap">
-            <span class="chip border border-outline-variant text-on-surface-variant">${meta.when}</span>
-            <span class="chip border text-secondary border-secondary/30 bg-secondary-fixed/50">${meta.cls}</span>
-            <span class="font-semibold text-[13.5px] ${c ? 'line-through' : ''}">${U.esc(meta.task)}</span>
-          </div>${meta.note ? `<div class="text-on-surface-variant text-[12px] mt-0.5">${U.esc(meta.note)}</div>` : ''}
-          <div class="text-on-surface-variant text-[11px] mt-0.5">담당 ${U.esc(meta.staff)}${c ? ` · ✓ ${U.esc(c.by)} ${U.esc(c.at)}` : ''}</div>`
-      : `<div class="text-[13px] ${c ? 'line-through' : ''}">${U.esc(label)}</div>${c ? `<div class="text-on-surface-variant text-[11px] mt-0.5">✓ ${U.esc(c.by)} ${U.esc(c.at)}</div>` : ''}`}
-        </div>
-      </label>`; };
-    const itemHTML = r => {
-      if (!r.subs) return leafRow(r.id, '', r);
-      const sd = doneN(leafIds(r));
-      return `<div class="py-2.5 border-b border-outline-variant last:border-0">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="chip border border-outline-variant text-on-surface-variant">${r.when}</span>
-          <span class="chip border text-secondary border-secondary/30 bg-secondary-fixed/50">${r.cls}</span>
-          <span class="font-semibold text-[13.5px]">${U.esc(r.task)}</span>
-          <span class="chip border ${sd === r.subs.length ? 'text-secondary border-secondary/30 bg-secondary-fixed/50' : 'text-on-surface-variant border-outline-variant'}">${sd}/${r.subs.length}</span>
-        </div>
-        <div class="text-on-surface-variant text-[11px] mt-0.5 mb-1">담당 ${U.esc(r.staff)}</div>
-        <div class="pl-3 ml-0.5 border-l-2 border-outline-variant">${r.subs.map((s, i) => leafRow(r.id + '-' + i, s, null)).join('')}</div>
-      </div>`;
+    const by = c => c ? `<div class="text-on-surface-variant text-[11.5px] mt-0.5">✓ ${U.esc(c.by)} ${U.esc(c.at)}</div>` : '';
+    const box = (id, on) => `<input type="checkbox" class="rt-chk mt-0.5 w-5 h-5 shrink-0 rounded text-secondary focus:ring-secondary ${on ? 'cursor-pointer' : 'opacity-40'}" data-id="${id}" ${chk[id] ? 'checked' : ''} ${on ? '' : 'disabled'}/>`;
+    const itemHTML = (r, on) => {
+      const ids = leafIds(r), n = doneN(ids), full = n === ids.length;
+      const text = `
+        <div class="text-secondary font-bold text-[12.5px] tabular-nums">${r.when}</div>
+        <div class="font-semibold text-[14px] leading-snug ${full ? 'line-through opacity-55' : ''}">${U.esc(r.task)}</div>
+        ${r.note ? `<div class="text-on-surface-variant text-[12.5px] leading-snug mt-0.5">${U.esc(r.note)}</div>` : ''}`;
+      const goal = r.done ? `<div class="text-on-surface-variant text-[12.5px] leading-snug mt-1.5"><b>끝난 기준</b> ${U.esc(r.done)}</div>` : '';
+      return `<div class="py-3 border-b border-outline-variant last:border-0">${r.subs ? `${text}
+        <div class="mt-1.5">${r.subs.map((x, i) => { const c = chk[ids[i]]; return `<label class="flex items-start gap-2.5 py-1.5 ${on ? 'cursor-pointer' : ''}">${box(ids[i], on)}
+          <div class="min-w-0 flex-1 ${c ? 'opacity-55' : ''}"><div class="text-[13.5px] leading-snug ${c ? 'line-through' : ''}">${U.esc(x)}</div>${by(c)}</div></label>`; }).join('')}</div>${goal}`
+        : `<label class="flex items-start gap-2.5 ${on ? 'cursor-pointer' : ''}">${box(r.id, on)}<div class="min-w-0 flex-1">${text}${goal}${by(chk[r.id])}</div></label>`}</div>`;
+    };
+    const boardHTML = b => {
+      const n = doneN(b.leaves), used = PHASES.map(([ph, ic], i) => [i === 2 && b.last ? b.last : ph, ic, b.items.filter(r => r.phase === i)]).filter(x => x[2].length);
+      return `<details class="rt-board rounded-xl border border-outline-variant mb-3" data-b="${b.id}" ${(openBoards[b.id] ?? b.st.on) ? 'open' : ''}>
+        <summary class="cursor-pointer px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="font-bold text-[15px]">${b.name}</span><span class="font-semibold text-[13.5px] tabular-nums">${b.time}</span>
+          <span class="text-[13px] ${b.st.on ? 'text-secondary font-semibold' : 'text-on-surface-variant'}">${b.st.text}</span>
+          ${b.st.on ? `<span class="ml-auto text-[13px] font-semibold ${n === b.leaves.length ? 'text-secondary' : 'text-on-surface-variant'}">${n}/${b.leaves.length}</span>` : ''}
+        </summary>
+        <div class="grid md:grid-cols-3 gap-4 px-4 pb-4">${used.map(([ph, ic, items]) => `<div>
+          <div class="flex items-center gap-1.5 text-[13px] font-bold mb-2"><span class="material-symbols-outlined text-secondary text-[18px]">${ic}</span>${ph}</div>
+          <div class="rounded-lg bg-surface-container-low/50 px-3.5">${items.map(r => itemHTML(r, b.st.on)).join('')}</div>
+        </div>`).join('')}</div>
+      </details>`;
     };
     document.getElementById('routine-board').innerHTML = `
     <section class="card p-5 mb-6">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <h2 class="font-bold text-[16px] flex items-center gap-2"><span class="material-symbols-outlined text-secondary text-[20px]">event_repeat</span>정기 루틴 <span class="text-on-surface-variant font-normal text-[13px]">매주 일요일 · MEXX 수업</span></h2>
-        <span class="chip border ${done === total ? 'text-secondary border-secondary/30 bg-secondary-fixed/50' : 'text-on-surface-variant border-outline-variant'}">${done}/${total} 완료</span>
+        <h2 class="font-bold text-[16px] flex items-center gap-2"><span class="material-symbols-outlined text-secondary text-[20px]">event_repeat</span>정기 루틴 <span class="text-on-surface-variant font-normal text-[13px]">${inTerm ? '학기 중' : '2027 겨울방학'} 시간표</span></h2>
+        <span class="chip border ${total && done === total ? 'text-secondary border-secondary/30 bg-secondary-fixed/50' : 'text-on-surface-variant border-outline-variant'}">${done}/${total} 완료</span>
       </div>
-      <div class="h-1.5 rounded-full bg-surface-container-low overflow-hidden mb-4"><div class="h-full rounded-full bg-secondary transition-all" style="width:${done / total * 100}%"></div></div>
-      <div class="grid md:grid-cols-3 gap-4">
-        ${PHASES.map(([ph, ic]) => { const items = ROUTINE.filter(r => r.phase === ph); const lv = items.flatMap(leafIds); return `<div>
-          <div class="flex items-center gap-1.5 text-[13px] font-bold mb-2"><span class="material-symbols-outlined text-secondary text-[18px]">${ic}</span>${ph} <span class="text-on-surface-variant font-normal">${doneN(lv)}/${lv.length}</span></div>
-          <div class="rounded-lg border border-outline-variant bg-surface-container-low/30 px-3.5">
-            ${items.map(itemHTML).join('')}
-          </div>
-        </div>`; }).join('')}
-      </div>
-      <p class="text-on-surface-variant text-[11px] mt-3">체크는 <b>모든 조교가 공유</b>합니다(서버 저장). 매주 <b>일요일 22시</b>에 자동으로 새로 시작됩니다.</p>
+      <div class="h-1.5 rounded-full bg-surface-container-low overflow-hidden mb-4"><div class="h-full rounded-full bg-secondary transition-all" style="width:${total ? done / total * 100 : 0}%"></div></div>
+      ${boards.map(boardHTML).join('')}
+      <p class="text-on-surface-variant text-[12px] mt-3">일을 <b>끝낸 뒤에</b> 체크합니다. 체크는 모든 조교가 함께 쓰고, 매주 <b>일요일 22시</b>에 새로 시작됩니다.</p>
     </section>`;
+    document.querySelectorAll('.rt-board').forEach(d => d.addEventListener('toggle', () => { openBoards[d.dataset.b] = d.open; }));
     document.querySelectorAll('.rt-chk').forEach(c => c.addEventListener('change', async () => {
       const state = loadRoutine(); const me = document.getElementById('tk-worker').value;
       if (c.checked) state.checks[c.dataset.id] = { by: me, at: U.today().slice(5) }; else delete state.checks[c.dataset.id];
@@ -219,7 +242,7 @@ Views.tasks = function (el) {
   function matLeaves(it) { return it.steps ? it.steps.map(s => it.id + '-' + s.id) : [it.id]; }
   function drawMaterials() {
     const chk = loadMat().checks;
-    const allIds = MATERIALS.flatMap(g => g.items.flatMap(matLeaves));
+    const allIds = MATS.flatMap(g => g.items.flatMap(matLeaves));
     const done = allIds.filter(id => chk[id]).length, total = allIds.length;
     // 단계 한 줄
     const stepRow = (lid, label, by) => { const c = chk[lid]; return `
@@ -256,11 +279,12 @@ Views.tasks = function (el) {
       </div>
       <div class="h-1.5 rounded-full bg-surface-container-low overflow-hidden mb-4"><div class="h-full rounded-full bg-secondary transition-all" style="width:${total ? done / total * 100 : 0}%"></div></div>
       <div class="space-y-3.5">
-        ${MATERIALS.map(g => { const lv = g.items.flatMap(matLeaves); const gd = lv.filter(id => chk[id]).length; const hasSteps = g.items.some(it => it.steps); return `<div>
+        ${MATS.map(g => { const lv = g.items.flatMap(matLeaves); const gd = lv.filter(id => chk[id]).length; const hasSteps = g.items.some(it => it.steps); return `<div>
           <div class="flex items-center gap-1.5 text-[13px] font-bold mb-2"><span class="material-symbols-outlined text-secondary text-[18px]">${g.icon}</span>${U.esc(g.group)} <span class="text-on-surface-variant font-normal">${gd}/${lv.length}</span></div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">${g.items.map(it => it.steps ? stepCard(it) : cell(it)).join('')}</div>
         </div>`; }).join('')}
       </div>
+      ${MATS_LATER.map(g => `<p class="text-on-surface-variant text-[12.5px] mt-3.5"><b>${U.esc(g.group)}</b>는 학기 중에 다시 나옵니다: ${g.items.map(it => U.esc(it.label)).join(', ')}</p>`).join('')}
       <p class="text-on-surface-variant text-[11px] mt-3">체크는 <b>모든 조교가 공유</b>합니다(서버 저장). 매주 <b>일요일 22시</b>에 자동으로 새로 시작됩니다.</p>
     </section>`;
     document.querySelectorAll('.mat-chk').forEach(c => c.addEventListener('change', async () => {
