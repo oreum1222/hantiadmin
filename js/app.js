@@ -171,6 +171,7 @@ window.App = {
 
   // ── 액션 실행 (저장 중 토스트 → 성공/실패) ──
   async act(action, payload, okMsg) {
+    if (HubYear.cur) { App.toast(HubYear.cur + ' 보관 기록은 보기 전용입니다. 고치려면 현재 학년도로 돌아가 주세요.', 'err'); return false; }
     try {
       await Api.action(App.db, App.pin, action, payload);
       if (okMsg) App.toast(okMsg, 'ok');
@@ -214,7 +215,7 @@ window.App = {
     { id: 'diagnosis', label: '성향 진단', icon: 'psychology' },
     { id: 'homework', label: '과제', icon: 'assignment_turned_in' },
     { id: 'review', label: '복습시험', icon: 'quiz', url: 'https://oreum1222.github.io/oreum-study/dashboard.html' },
-  ],
+  ].filter(m => !HubYear.cur || m.id !== 'tasks'), // 조교 확인란은 보관하지 않고 현재 학년도에서만 쓴다
   navigate(view) { location.hash = '#' + view; },
   render() {
     const hash = (location.hash || '#home').slice(1).split('/')[0];
@@ -241,6 +242,7 @@ window.App = {
   const input = document.getElementById('pin-input');
   const errEl = document.getElementById('pin-error');
 
+  HubYear.draw();
   // 네비 구성
   const sideNav = document.getElementById('side-nav');
   sideNav.innerHTML = App.MENUS.map(m =>
@@ -284,7 +286,7 @@ window.App = {
   async function loadSnapshots(pin) {
     if (Api.isDemo()) return;
     try {
-      const res = await fetch(CONFIG.SCRIPT_URL + '?pin=' + encodeURIComponent(pin) + '&action=snapshots&t=' + Date.now(), { cache: 'no-store' });
+      const res = await fetch(CONFIG.SCRIPT_URL + '?pin=' + encodeURIComponent(pin) + '&action=snapshots' + HubYear.param + '&t=' + Date.now(), { cache: 'no-store' });
       const s = ((await res.json()) || {}).snapshots || {};
       window.ADMISSIONS = s.admissions || {};
       window.ADMISSIONS_FINAL = s.admissionsFinal || {};

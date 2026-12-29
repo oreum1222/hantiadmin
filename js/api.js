@@ -184,7 +184,7 @@ window.Api = (function () {
       let lastErr;
       for (let attempt = 0; attempt < 4; attempt++) {
         try {
-          const res = await fetch(CONFIG.SCRIPT_URL + '?pin=' + encodeURIComponent(pin) + '&t=' + Date.now(), { cache: 'no-store' });
+          const res = await fetch(CONFIG.SCRIPT_URL + '?pin=' + encodeURIComponent(pin) + HubYear.param + '&t=' + Date.now(), { cache: 'no-store' });
           const txt = await res.text();
           let j;
           try { j = JSON.parse(txt); }
@@ -201,6 +201,7 @@ window.Api = (function () {
 
     // 액션 실행 → 변경된 DB를 로컬 상태에도 반영
     async action(db, pin, action, payload) {
+      if (HubYear.cur) throw new Error(HubYear.cur + ' 보관 기록은 보기 전용입니다.');
       if (isDemo()) {
         const r = applyAction(db, action, payload);
         demoSave(db);
