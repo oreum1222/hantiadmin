@@ -166,53 +166,23 @@ window.Api = (function () {
   return {
     isDemo,
 
-    // PIN 검증 → { role: 'master'|'staff' } 또는 null
-    async auth(pin) {
-      if (isDemo()) {
-        if (pin === CONFIG.DEMO_PIN_MASTER) return { role: 'master' };
-        if (pin === CONFIG.DEMO_PIN_STAFF) return { role: 'staff' };
-        return null;
-      }
-      const res = await fetch(CONFIG.SCRIPT_URL + '?pin=' + encodeURIComponent(pin) + '&auth=1');
-      const j = await res.json();
-      return j.ok ? { role: j.role } : null;
-    },
-
     // 전체 데이터 로드 — GAS가 큰 응답에서 간헐적으로 HTML 인터스티셜을 반환하므로 재시도
-    async load(pin) {
+    async load() {
       if (isDemo()) return demoLoad();
-      let lastErr;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        try {
-          const res = await fetch(CONFIG.SCRIPT_URL + '?pin=' + encodeURIComponent(pin) + HubYear.param + '&t=' + Date.now(), { cache: 'no-store' });
-          const txt = await res.text();
-          let j;
-          try { j = JSON.parse(txt); }
-          catch (e) { lastErr = new Error('서버 응답 오류(재시도 중)'); await new Promise(r => setTimeout(r, 400 * (attempt + 1))); continue; }
-          if (!j.ok) throw new Error(j.error || '데이터를 불러오지 못했습니다.');
-          return j.db;
-        } catch (e) {
-          lastErr = e;
-          if (attempt < 3) await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
-        }
-      }
-      throw lastErr || new Error('데이터를 불러오지 못했습니다.');
+      const j = await Auth.read('load');
+      if (!j.ok) throw new Error(j.error || '데이터를 불러오지 못했습니다.');
+      return j.db;
     },
 
     // 액션 실행 → 변경된 DB를 로컬 상태에도 반영
-    async action(db, pin, action, payload) {
+    async action(db, action, payload) {
       if (HubYear.cur) throw new Error(HubYear.cur + ' 보관 기록은 보기 전용입니다.');
       if (isDemo()) {
         const r = applyAction(db, action, payload);
         demoSave(db);
         return r;
       }
-      const res = await fetch(CONFIG.SCRIPT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ pin, action, payload }),
-      });
-      const j = await res.json();
+      const j = await Auth.call(action, payload);
       if (!j.ok) throw new Error(j.error || '저장에 실패했습니다.');
       applyAction(db, action, payload); // 서버 성공 후 로컬 반영
       return j.result;

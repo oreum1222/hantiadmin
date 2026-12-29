@@ -61,6 +61,8 @@ html.light .nav-item.active{background:rgb(var(--c-secondary-fixed));color:rgb(v
 
 /* 폼 */
 .fld{width:100%;background:rgb(var(--c-surface-container-low));border:1px solid rgb(var(--c-outline-variant));border-radius:.65rem;padding:.55rem .8rem;font-size:14px;color:rgb(var(--c-on-surface));}
+input.fld[type=password]{background:rgb(var(--c-surface-container-low));border:1px solid rgb(var(--c-outline-variant));border-radius:.65rem;padding:.55rem .8rem;color:rgb(var(--c-on-surface));}
+input.fld[type=password]:focus{border-color:rgb(var(--c-secondary));outline:none;box-shadow:0 0 0 1px rgb(var(--c-secondary));}
 .fld:focus{border-color:rgb(var(--c-secondary));outline:none;box-shadow:0 0 0 1px rgb(var(--c-secondary));}
 .lbl{display:block;font-size:12px;font-weight:700;color:rgb(var(--c-on-surface-variant));margin-bottom:.3rem;}
 

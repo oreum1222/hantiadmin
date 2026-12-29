@@ -1,4 +1,4 @@
-// ═══ 운영 허브 코어: 상태 · 라우터 · PIN 게이트 · 공용 UI ═══
+// ═══ 운영 허브 코어: 상태 · 라우터 · 로그인 · 공용 UI ═══
 window.Views = window.Views || {};
 
 // ── 유틸 ──
@@ -19,7 +19,7 @@ window.U = {
 
 // ── 앱 상태 ──
 window.App = {
-  db: null, pin: '', role: '', view: 'home',
+  db: null, role: '', name: '', view: 'home',
 
   // DB 조회 헬퍼
   courseOf(id) { return App.db.courses.find(c => c.id === id); },
@@ -81,14 +81,9 @@ window.App = {
   // 강좌 → 발신 구분('hanti'|'oreum') 및 표시 번호
   senderKeyOf(courseId) { return (CONFIG.MEXX_COURSES || []).includes(courseId) ? 'hanti' : 'oreum'; },
   senderNumberOf(key) { return key === 'oreum' ? CONFIG.SENDER_OREUM : CONFIG.SENDER_HANTI; },
-  // 과제 검사(hwsys) 호출은 허브 서버 중계로만 한다(PIN 확인 후 서버가 API 키로 호출, 2026-09-18 보안 수정)
+  // 과제 검사(hwsys) 호출은 허브 서버 중계로만 한다(로그인 확인 후 서버가 API 키로 호출, 2026-09-18 보안 수정)
   async hwCall(hwAction, params) {
-    const res = await fetch(CONFIG.SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ pin: App.pin, action: 'hwRelay', payload: { hwAction, params: params || {} } }),
-    });
-    return res.json();
+    return Auth.call('hwRelay', { hwAction, params: params || {} });
   },
   // Solapi 릴레이(hwsys)로 발송. dryRun=true면 실발송 없이 형식·대상만 확인.
   async sendSMS(messages, dryRun) {
@@ -156,6 +151,8 @@ window.App = {
   },
   // 학교명 정규화(표기차 흡수) · 전화 뒤 4자리 — 동명이인 구분용
   hwSchoolNorm(s) { return String(s || '').replace(/\s/g, '').replace(/고?등학교$/, '고').replace(/고고$/, '고').replace(/외국어고$/, '외고'); },
+  // 조교에게는 번호가 '010-****-1234'로 가려져 온다. 가려진 번호도 있는 번호로 본다
+  hasPhone(p) { return String(p || '').replace(/\D/g, '').length >= 9 || /\*{4}-\d{4}$/.test(String(p || '')); },
   phone4(p) { const d = String(p || '').replace(/\D/g, ''); return d.slice(-4); },
   hwBaseName(n) { return String(n || '').split('(')[0].replace(/\s/g, '').trim(); },
   // 한 학생(허브)의 hwsys 제출들 — 이름(괄호 제거)+학교로 매칭(학교 다르면 제외 → 동명이인 분리)
@@ -173,7 +170,7 @@ window.App = {
   async act(action, payload, okMsg) {
     if (HubYear.cur) { App.toast(HubYear.cur + ' 보관 기록은 보기 전용입니다. 고치려면 현재 학년도로 돌아가 주세요.', 'err'); return false; }
     try {
-      await Api.action(App.db, App.pin, action, payload);
+      await Api.action(App.db, action, payload);
       if (okMsg) App.toast(okMsg, 'ok');
       return true;
     } catch (e) {
@@ -215,11 +212,12 @@ window.App = {
     { id: 'diagnosis', label: '성향 진단', icon: 'psychology' },
     { id: 'homework', label: '과제', icon: 'assignment_turned_in' },
     { id: 'review', label: '복습시험', icon: 'quiz', url: 'https://oreum1222.github.io/oreum-study/dashboard.html' },
+    { id: 'accounts', label: '계정 관리', icon: 'lock', master: true },
   ].filter(m => !HubYear.cur || m.id !== 'tasks'), // 조교 확인란은 보관하지 않고 현재 학년도에서만 쓴다
   navigate(view) { location.hash = '#' + view; },
   render() {
     const hash = (location.hash || '#home').slice(1).split('/')[0];
-    App.view = App.MENUS.some(m => m.id === hash && !m.url) ? hash : 'home';
+    App.view = App.MENUS.some(m => m.id === hash && !m.url && (!m.master || App.role === 'master')) ? hash : 'home';
     // 네비 활성 표시
     document.querySelectorAll('#side-nav .nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === App.view));
     document.querySelectorAll('#bottom-nav .bottom-nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === App.view));
@@ -239,7 +237,6 @@ window.App = {
 (function boot() {
   const gate = document.getElementById('pin-gate');
   const shell = document.getElementById('app-shell');
-  const input = document.getElementById('pin-input');
   const errEl = document.getElementById('pin-error');
 
   HubYear.draw();
@@ -278,16 +275,17 @@ window.App = {
   }
   ['theme-toggle', 'theme-toggle-m'].forEach(id => document.getElementById(id)?.addEventListener('click', toggleTheme));
   // 잠금
-  function lock() { sessionStorage.removeItem('hanti-admin-auth'); location.reload(); }
+  function lock() { Auth.logout().finally(() => location.reload()); }
   ['logout-btn', 'logout-btn-m'].forEach(id => document.getElementById(id)?.addEventListener('click', lock));
 
-  // 학생 데이터 스냅샷은 공개 파일로 두지 않고 PIN 인증 후 서버(action=snapshots)에서만 받는다(2026-09-27).
+  document.getElementById('pw-btn').addEventListener('click', () => { App.closeDrawer(); Auth.changePasswordModal(); });
+
+  // 학생 데이터 스냅샷은 공개 파일로 두지 않고 로그인 뒤 서버(action=snapshots)에서만 받는다(2026-09-27).
   // 실패해도 대시보드는 열리고 해당 칸만 빈다.
-  async function loadSnapshots(pin) {
+  async function loadSnapshots() {
     if (Api.isDemo()) return;
     try {
-      const res = await fetch(CONFIG.SCRIPT_URL + '?pin=' + encodeURIComponent(pin) + '&action=snapshots' + HubYear.param + '&t=' + Date.now(), { cache: 'no-store' });
-      const s = ((await res.json()) || {}).snapshots || {};
+      const s = (await Auth.read('snapshots')).snapshots || {};
       window.ADMISSIONS = s.admissions || {};
       window.ADMISSIONS_FINAL = s.admissionsFinal || {};
       window.SUNEUNG = s.suneung || {};
@@ -297,41 +295,30 @@ window.App = {
     } catch (e) { console.warn('스냅샷 로드 실패', e); }
   }
 
-  async function enter(role, pin) {
-    App.role = role; App.pin = pin;
-    sessionStorage.setItem('hanti-admin-auth', JSON.stringify({ role, pin }));
+  // 로그인된 사람으로 화면을 연다. 쓰던 중 시간이 지나 같은 사람이 다시 로그인했으면 쓰던 화면을 그대로 이어 준다.
+  async function enter(me) {
+    if (App.db) {
+      if (App.name !== me.name) { location.reload(); return; }
+      gate.classList.add('hidden'); App.toast('다시 로그인했습니다. 저장하지 못한 내용은 다시 저장해 주세요.', 'ok');
+      return;
+    }
+    App.role = me.role; App.name = me.name;
+    if (CONFIG.STAFF.includes(me.name)) localStorage.setItem('hanti-admin-worker', me.name); // 확인자 기본값 = 로그인한 사람
+    document.querySelectorAll('[data-view="accounts"]').forEach(el => el.classList.toggle('hidden', me.role !== 'master'));
     document.getElementById('role-badge').innerHTML =
-      `<span class="material-symbols-outlined text-[14px]">${role === 'master' ? 'workspace_premium' : 'badge'}</span>${role === 'master' ? '가경T (마스터)' : '스태프'}`;
-    document.getElementById('mode-badge').textContent = Api.isDemo() ? '데모 모드 · 이 기기에만 저장됩니다' : '라이브 · Google Sheets 연동';
+      `<span class="material-symbols-outlined text-[14px]">${me.role === 'master' ? 'workspace_premium' : 'badge'}</span>${U.esc(me.name)}`;
+    document.getElementById('mode-badge').textContent = Api.isDemo() ? '데모 모드 · 이 기기에만 저장됩니다' : '1시간 쓰지 않으면 자동으로 로그아웃됩니다';
     try {
-      [App.db] = await Promise.all([Api.load(pin), loadSnapshots(pin)]);
+      [App.db] = await Promise.all([Api.load(), loadSnapshots()]);
     } catch (e) {
       gate.classList.remove('hidden'); shell.classList.add('hidden');
-      errEl.textContent = '데이터 로드 실패: ' + e.message;
+      errEl.textContent = e.code === 'AUTH' ? e.message : '데이터 로드 실패: ' + e.message;
       return;
     }
     gate.classList.add('hidden'); shell.classList.remove('hidden');
     App.render();
   }
 
-  async function tryPin() {
-    const pin = input.value.trim();
-    if (!pin) return;
-    errEl.textContent = '';
-    const r = await Api.auth(pin);
-    if (r) enter(r.role, pin);
-    else { errEl.textContent = 'PIN이 올바르지 않습니다.'; input.value = ''; input.focus(); }
-  }
-  document.getElementById('pin-submit').addEventListener('click', tryPin);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') tryPin(); });
-
   window.addEventListener('hashchange', () => { if (App.db) App.render(); });
-
-  // 세션 유지 확인
-  const saved = sessionStorage.getItem('hanti-admin-auth');
-  if (saved) {
-    try { const { role, pin } = JSON.parse(saved); enter(role, pin); return; } catch (e) { /* fallthrough */ }
-  }
-  gate.classList.remove('hidden');
-  input.focus();
+  Auth.start({ gate, errEl, enter });
 })();

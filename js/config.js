@@ -18,17 +18,17 @@ window.CONFIG = {
 
 
   // 과제 탭에서 '진행 중'으로 볼 hwsys courseId (없으면 종강 토글). 오름 수능정규반(go3-regular) 포함.
-  HW_ACTIVE: ['hanti-dan-h2-hwaeon2', 'hanti-dan-h2-suneung', 'go3-regular'],
+  HW_ACTIVE: ['hanti-dan-h2-hwaeon2', 'hanti-dan-h2-suneung', 'go3-regular', 'y27-mexx-hwaeon', 'y27-mexx-h2-suneung', 'y27-mexx-winter-hwaeon'],
 
-  // 데모 모드 전용 PIN (라이브 모드에서는 서버에서 검증 — 실제 PIN을 여기 두지 말 것)
+  // 데모 모드 전용 비밀번호 (라이브 모드에서는 서버에서 검증 — 실제 비밀번호를 여기 두지 말 것)
   DEMO_PIN_MASTER: '0000',
   DEMO_PIN_STAFF: '1111',
 
   // 담당자 선택지 (조교 확인·출결 기록자·강좌 담당 등) — 한티 메가 조교진
-  STAFF: ['가경T', '다미', '채현', '경은', '규민', '재희'],
+  STAFF: ['가경T', '예담', '재희', '규민', '채현', '세은', '신현'],
 
   // 공지 발송 주체 (연구소 내부 + 학원 측 발송 구분)
-  NOTICE_SENDERS: ['가경T', '학원(MEXX)', '다미', '채현', '경은', '규민', '재희'],
+  NOTICE_SENDERS: ['가경T', '학원(MEXX)', '예담', '재희', '규민', '채현', '세은', '신현'],
 
   // 출결 상태 (보강 = 결석 후 보강으로 출석 인정)
   ATT_STATUSES: ['출석', '지각', '결석', '보강', '사유', '온라인'],
@@ -47,7 +47,7 @@ window.CONFIG = {
   // 발신번호 라우팅: MEXX 강좌는 한티 번호, 그 외(고3 오름 정규)는 오름 번호
   SENDER_HANTI: '010-9279-9349',
   SENDER_OREUM: '010-2452-7452',
-  MEXX_COURSES: ['h1', 'h2', 'sh1', 'sm3', 'g2cs', 'g2he', 'g2chuseok'],
+  MEXX_COURSES: ['h1', 'h2', 'sh1', 'sm3', 'g2cs', 'g2he', 'g2chuseok', 'y27-mexx-hwaeon', 'y27-mexx-h2-suneung', 'y27-mexx-winter-hwaeon'],
 
   // 과제(숙제) 자동 연동: 대시보드 강좌 → 과제 검사 시스템(hwsys) courseId. 주차별 과제 범위를 라이브로 표시.
   HW_COURSE_MAP: {
@@ -56,6 +56,8 @@ window.CONFIG = {
     g3f: 'go3-regular', g3s: 'go3-regular',
     g2cs: 'hanti-dan-h2-suneung',
     g2he: 'hanti-dan-h2-hwaeon2', // 화법과 언어 연합반(가을). 여름 단과는 h2 → hanti-dan-h2-hwaeon
+    // 2027 MEXX: 허브와 과제 검사가 같은 id를 쓴다
+    'y27-mexx-hwaeon': 'y27-mexx-hwaeon', 'y27-mexx-h2-suneung': 'y27-mexx-h2-suneung', 'y27-mexx-winter-hwaeon': 'y27-mexx-winter-hwaeon',
   },
   // 백엔드 senderFor_가 courseId 'hanti-' 접두로 한티 9279-9349 라우팅함(이미 반영됨). false면 한티 실발송 차단.
   SEND_SENDER_ROUTING: true,

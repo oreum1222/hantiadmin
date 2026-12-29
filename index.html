@@ -28,17 +28,25 @@
 </head>
 <body class="bg-background text-on-surface font-body text-[15px]" style="word-break:keep-all;overflow-wrap:break-word">
 
-<!-- ═══ PIN 게이트 ═══ -->
+<!-- ═══ 로그인 ═══ -->
 <div id="pin-gate" class="fixed inset-0 z-[100] bg-background flex items-center justify-center p-6 hidden">
   <div class="w-full max-w-sm bg-surface-container-lowest border border-outline-variant rounded-2xl p-8 text-center">
     <img src="mexx-symbol.png" class="w-12 h-12 rounded-xl mx-auto mb-4" alt=""/>
     <h1 class="text-xl font-extrabold tracking-tight">MEXX 김가경 <span class="text-secondary">국어</span> 연구소</h1>
-    <p class="text-on-surface-variant text-[13px] mt-1.5 mb-6">관리자 전용 페이지입니다. PIN을 입력하세요.</p>
-    <input id="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8"
-      class="w-full text-center text-2xl tracking-[0.5em] bg-surface-container-low border border-outline-variant rounded-xl py-3 focus:border-secondary focus:ring-secondary"
-      placeholder="····"/>
-    <p id="pin-error" class="text-red-400 text-[13px] mt-3 h-4"></p>
-    <button id="pin-submit" class="w-full mt-3 bg-secondary text-on-secondary font-bold rounded-xl py-3 hover:opacity-90 transition-opacity">입장</button>
+    <p id="gate-msg" class="text-on-surface-variant text-[13px] mt-1.5 mb-6">관리자 전용 페이지입니다. 아이디로 로그인하세요.</p>
+    <form id="login-form" class="text-left space-y-3">
+      <div><label class="lbl" for="login-id">아이디</label><input id="login-id" name="username" class="fld !py-3 !text-[16px]" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required/></div>
+      <div><label class="lbl" for="login-pw">비밀번호</label><input id="login-pw" name="password" type="password" class="fld !py-3 !text-[16px]" autocomplete="current-password" required/></div>
+      <button id="login-submit" class="w-full bg-secondary text-on-secondary font-bold rounded-xl py-3 hover:opacity-90 transition-opacity">로그인</button>
+    </form>
+    <form id="newpw-form" class="text-left space-y-3 hidden">
+      <input id="newpw-id" name="username" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true"/>
+      <div><label class="lbl" for="newpw-1">새 비밀번호</label><input id="newpw-1" type="password" class="fld !py-3 !text-[16px]" autocomplete="new-password" required/></div>
+      <div><label class="lbl" for="newpw-2">새 비밀번호 다시</label><input id="newpw-2" type="password" class="fld !py-3 !text-[16px]" autocomplete="new-password" required/></div>
+      <p class="text-on-surface-variant text-[12px]">10자 이상으로 정하세요. 아이디나 전화번호는 넣지 마세요.</p>
+      <button id="newpw-submit" class="w-full bg-secondary text-on-secondary font-bold rounded-xl py-3 hover:opacity-90 transition-opacity">이 비밀번호로 시작</button>
+    </form>
+    <p id="pin-error" role="alert" class="text-red-400 text-[13px] mt-3 min-h-[1.25rem]"></p>
   </div>
 </div>
 
@@ -60,9 +68,10 @@
         <span id="role-badge" class="inline-flex items-center gap-1 text-[12px] font-semibold text-secondary bg-secondary-fixed/60 border border-secondary/25 rounded-full px-2.5 py-1"></span>
         <div class="flex gap-1">
           <button id="theme-toggle" class="w-9 h-9 rounded-lg hover:bg-surface-container flex items-center justify-center text-on-surface-variant" title="테마 전환"><span class="material-symbols-outlined text-[20px]">dark_mode</span></button>
-          <button id="logout-btn" class="w-9 h-9 rounded-lg hover:bg-surface-container flex items-center justify-center text-on-surface-variant" title="잠금"><span class="material-symbols-outlined text-[20px]">lock</span></button>
+          <button id="logout-btn" class="w-9 h-9 rounded-lg hover:bg-surface-container flex items-center justify-center text-on-surface-variant" title="로그아웃"><span class="material-symbols-outlined text-[20px]">lock</span></button>
         </div>
       </div>
+      <button id="pw-btn" type="button" class="px-2 text-[12px] text-on-surface-variant underline underline-offset-2 hover:text-on-surface">비밀번호 바꾸기</button>
       <div id="mode-badge" class="px-2 text-[11px] text-on-surface-variant"></div>
     </div>
   </aside>
@@ -98,7 +107,8 @@
 <script src="js/config.js"></script>
 <script src="js/year.js"></script>
 <script src="js/seed.js"></script>
-<!-- 학생 데이터 스냅샷은 PIN 인증 후 서버에서 받음(app.js loadSnapshots). 공개 파일로 되돌리지 말 것 -->
+<!-- 학생 데이터 스냅샷은 로그인 뒤 서버에서 받음(app.js loadSnapshots). 공개 파일로 되돌리지 말 것 -->
+<script src="js/auth.js"></script>
 <script src="js/api.js"></script>
 <script src="js/views/home.js"></script>
 <script src="js/views/courses.js"></script>
@@ -115,6 +125,7 @@
 <script src="js/font-archive.js"></script>
 <script src="js/views/tasks.js"></script>
 <script src="js/views/issues.js"></script>
+<script src="js/views/accounts.js"></script>
 <script src="js/push.js"></script>
 <script src="js/app.js"></script>
 <script>if('serviceWorker'in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>

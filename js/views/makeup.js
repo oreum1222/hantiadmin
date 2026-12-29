@@ -71,7 +71,7 @@ Views.makeup = function (el) {
 
     // 상태 진행
     document.querySelectorAll('.mk-step').forEach(b => b.addEventListener('click', async () => {
-      const ok = await App.act('setMakeup', { id: b.dataset.id, status: b.dataset.s, by: App.role === 'master' ? '가경T' : '스태프' }, `'${b.dataset.s}' 상태로 변경했습니다.`);
+      const ok = await App.act('setMakeup', { id: b.dataset.id, status: b.dataset.s, by: App.name || '스태프' }, `'${b.dataset.s}' 상태로 변경했습니다.`);
       if (ok) App.refresh();
     }));
     // 방식·메모 수정

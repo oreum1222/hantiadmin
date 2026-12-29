@@ -46,7 +46,7 @@ Views.attendance = function (el) {
     <div class="flex-1"></div>
     <div class="flex items-center gap-2 text-[13px] text-on-surface-variant">
       기록자
-      <select id="at-by" class="fld !w-auto">${CONFIG.STAFF.map(s => `<option>${s}</option>`).join('')}</select>
+      <select id="at-by" class="fld !w-auto">${CONFIG.STAFF.map(s => `<option ${s === App.name ? 'selected' : ''}>${s}</option>`).join('')}</select>
     </div>
   </div>
 
@@ -57,7 +57,8 @@ Views.attendance = function (el) {
   <div class="card overflow-hidden">
     <div class="px-5 py-3.5 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2 bg-surface-container-low/50">
       <div class="text-[14px]"><b>${session.no}회차</b> <span class="text-on-surface-variant">${U.fmtD(session.date)}${session.topic ? ' · ' + U.esc(session.topic) : ''}</span></div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
+        ${App.role !== 'master' && !HubYear.cur ? '<button class="btn btn-ghost !py-1.5 !px-3 text-[12px]" id="at-phones">번호 보기</button>' : ''}
         <button class="btn btn-ghost !py-1.5 !px-3 text-[12px]" id="at-all-present">전원 출석</button>
         <button class="btn btn-ghost !py-1.5 !px-3 text-[12px]" id="at-clear">모두 지우기</button>
       </div>
@@ -120,6 +121,7 @@ Views.attendance = function (el) {
   });
   paintSummary();
 
+  document.getElementById('at-phones')?.addEventListener('click', () => Auth.phoneView(course));
   document.getElementById('at-all-present').addEventListener('click', () => {
     Object.keys(buf).forEach(sid => buf[sid].status = '출석');
     document.querySelectorAll('#at-rows [data-sid]').forEach(paintRow); paintSummary();

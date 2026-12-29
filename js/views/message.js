@@ -136,7 +136,7 @@ Views.message = function (el) {
       if (S.target === 'parent' || S.target === 'both') nums.push(['학부모', s.parentPhone]);
       if (S.target === 'student' || S.target === 'both') nums.push(['학생', s.phone]);
       nums.forEach(([who, ph]) => {
-        if (ph && ph.replace(/\D/g, '').length >= 9) msgs.push({ to: ph, text, name: s.name + '(' + who + ')', scenario: 'dashboard', courseId: sendCid, senderKey });
+        if (App.hasPhone(ph)) msgs.push({ sid: id, who: who === '학부모' ? 'parent' : 'student', to: ph, text, name: s.name + '(' + who + ')', scenario: 'dashboard', courseId: sendCid, senderKey });
         else skipped.push(s.name + ' ' + who);
       });
     });
