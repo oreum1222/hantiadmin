@@ -82,9 +82,7 @@ Views.accounts = async function (main) {
     document.getElementById('ap-form').addEventListener('submit', async ev => {
       ev.preventDefault();
       const a = document.getElementById('ap-1').value.trim(), b = document.getElementById('ap-2').value.trim();
-      const pub = [CONFIG.SENDER_HANTI, CONFIG.SENDER_OREUM].map(x => String(x).slice(-4)); // 공개된 학원 번호 뒷자리
-      const bad = !/^\d{6,12}$/.test(a) ? '숫자 6자리 이상으로 적어 주세요.' : a !== b ? '두 번 적은 번호가 서로 다릅니다.'
-        : new Set(a).size < 3 || '01234567890'.includes(a) || '09876543210'.includes(a) || pub.some(x => a.includes(x)) ? '쉽게 맞힐 수 있는 번호입니다. 다른 번호로 정해 주세요.' : '';
+      const bad = !/^\d{6,12}$/.test(a) ? '숫자 6자리 이상으로 적어 주세요.' : a !== b ? '두 번 적은 번호가 서로 다릅니다.' : '';
       if (bad) { document.getElementById('ap-err').textContent = bad; return; }
       if (await send('accApprove', { key: await Auth.derive(Auth.APPROVE_ID, a) }, '승인 번호를 정했습니다.')) { App.closeModal(); again(); }
     });
