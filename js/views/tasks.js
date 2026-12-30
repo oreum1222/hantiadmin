@@ -21,7 +21,7 @@ Views.tasks = function (el) {
     { id: id + '-print', phase: 0, when: t.print, task: '워크북 부수, 시험용 B4 시험지 확인', note: t.printNote, done: '부족한 부수를 단톡에 알리고 인쇄까지 함' },
     { id: id + '-rec', phase: 0, when: t.rec, task: '미디어실 녹화 버튼 누르기', note: '휴대폰 알람 맞춰 두기. 누른 사람이 단톡에 “녹화 시작”', done: '화면이 돌아가고 소리가 들어감' },
     { id: id + '-give', phase: 0, when: t.give, task: '시험지와 자료 배부', done: '결석 자리까지 표시됨' },
-    { id: id + '-collect', phase: 1, when: t.collect, task: '숙제 걷기', subs: ['숙제 제출 안내', '워크북 걷기', '안 낸 학생에게 OMR 나눠 주기'], done: '미제출자 이름과 이유가 단톡에 있음' },
+    { id: id + '-collect', phase: 1, when: t.collect, task: '숙제 걷기', subs: ['숙제 제출 안내', '워크북 걷기', '숙제 프로그램 미제출 학생에게 OMR 나눠 주기'], done: '미제출자 이름과 이유가 단톡에 있음' },
     { id: id + '-class', phase: 1, when: '수업 중', task: '뒤편에서 할 일', subs: ['워크북 코멘트 쓰기 (워크북과 단톡에 모두)', '카메라 보기', '학생 집중도 관찰', '개념 수업 전에 워크북 돌려주기'] },
     { id: id + '-break', phase: 1, when: '쉬는 시간', task: '개별 학생 챙기기', subs: ['신규 학생 대면 상담', '학습 진단', '못 걷은 워크북과 OMR 걷기', '숙제 온라인 미제출자 제출하게 하기 (집에 가기 전까지)'], done: '단톡의 할 일 목록에 담당자와 완료가 표시됨' },
     { id: id + '-after', phase: 2, when: t.after, task: '마무리', subs: ['남겨서 질문 받기', '지난 결석생 자료 주기', '출석부 완결하고 사진을 단톡에 올리기 (날짜와 반 이름 함께)'], done: '출석부에 빈칸이 없고 사진을 단톡에 올림' },
