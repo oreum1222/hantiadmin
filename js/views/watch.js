@@ -6,6 +6,7 @@ window.Watch = (function () {
   const REC = 'sys-watch';
   const seen = new Set();      // 이번 접속에서 이미 창으로 띄운 것
   let resume = false;          // 창에서 '채우기'로 갔으면 저장 뒤 남은 학생을 이어서 띄운다
+  let opened = false;          // 조교 확인 화면의 명단을 펴 두었는지
   let last = '';               // 직전 화면(조교 확인에 새로 들어왔는지 본다)
   const today = () => U.today().slice(5);
 
@@ -102,7 +103,8 @@ window.Watch = (function () {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="font-bold text-[17px] flex items-center gap-2 ${list.length ? 'text-red-400' : ''}"><span class="material-symbols-outlined text-[22px]">${list.length ? 'error' : 'check_circle'}</span>확인이 필요한 학생${list.length ? ` ${list.length}명` : ' 없음'}</h2>
         <button class="btn btn-ghost !py-1.5 !px-3 text-[13px]" id="w-add">직접 올리기</button></div>
-      ${rows(list)}</section>`;
+      ${list.length ? `<details class="mt-2" ${opened ? 'open' : ''}><summary class="cursor-pointer text-[14px] font-semibold">명단 보기</summary>${rows(list)}</details>` : ''}</section>`;
+    el.querySelector('details')?.addEventListener('toggle', e => { opened = e.target.open; });
     wire(el, () => App.render());
     el.querySelector('#w-add').addEventListener('click', form);
   }

@@ -1,16 +1,6 @@
 // ═══ 조교 확인 (운영진 업무 체크리스트) ═══
-// 상단: 반별 정기 루틴(수업 전/중/후) · 하단: 수시 업무(가경T 등록, 조교 완료 체크)
+// 위쪽 탭: 업무 체크(자료 준비, 수시 업무, 알림) · 반마다 정기 루틴(수업 전/중/후) · 폰트 아카이브
 Views.tasks = function (el) {
-  // ── 상단 탭: 업무 체크 / 폰트 아카이브 (#tasks · #tasks/fonts) ──
-  const tab = (location.hash.split('/')[1] === 'fonts') ? 'fonts' : 'work';
-  const tabBar = `
-  <div class="flex gap-1 p-1 mb-6 rounded-xl bg-surface-container-low w-fit">
-    ${[['work', '업무 체크', 'checklist', '#tasks'], ['fonts', '폰트 아카이브', 'edit_note', '#tasks/fonts']].map(([id, label, ic, href]) => `
-    <a href="${href}" class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[14px] font-bold transition-colors ${tab === id ? 'bg-secondary text-on-secondary' : 'text-on-surface-variant hover:text-on-surface'}">
-      <span class="material-symbols-outlined text-[18px]">${ic}</span>${label}</a>`).join('')}
-  </div>`;
-  if (tab === 'fonts') return Views._fontArchive(el, tabBar);
-
   const worker = localStorage.getItem('hanti-admin-worker') || CONFIG.STAFF[1] || '실장';
   App.db.tasks || (App.db.tasks = []);
 
@@ -94,7 +84,6 @@ Views.tasks = function (el) {
   }
   // 정기 루틴 체크: 조교 공용(서버 저장, 숨김 시스템 레코드). 주가 바뀌면 자동 리셋.
   const RT_ID = 'sys-routine';
-  const openBoards = {};               // 접고 편 상태(체크할 때 다시 그려도 그대로 두려고)
   function loadRoutine() {
     const rec = (App.db.tasks || []).find(t => t.id === RT_ID);
     let st = {}; if (rec && rec.detail) { try { st = JSON.parse(rec.detail) || {}; } catch (e) { st = {}; } }
@@ -105,11 +94,23 @@ Views.tasks = function (el) {
     return App.act('upsertTask', { id: RT_ID, title: '[시스템] 정기 루틴 체크', status: '완료', assignee: '', detail: JSON.stringify(state) });
   }
 
+  // ── 위쪽 탭 (#tasks · #tasks/hw · su · wi · fonts) ──
+  const leafIds = r => r.subs ? r.subs.map((_, i) => r.id + '-' + i) : [r.id];
+  const boards = BOARDS.map(b => ({ ...CONFIG.CLASS_INFO[b.course], ...b, st: boardState(b), leaves: b.items.flatMap(leafIds) }));
+  const classes = boards.filter(b => !b.term), asked = location.hash.split('/')[1];
+  const board = classes.find(b => b.id === asked), tab = board || asked === 'fonts' ? asked : 'work';
+  const tabBar = App.tabBar([
+    { href: '#tasks', on: tab === 'work', label: '업무 체크', icon: 'checklist' },
+    ...classes.map(b => ({ href: '#tasks/' + b.id, on: tab === b.id, label: b.name + ' 루틴', icon: 'event_repeat', id: 'rt-n-' + b.id })),
+    { href: '#tasks/fonts', on: tab === 'fonts', label: '폰트 아카이브', icon: 'edit_note' },
+  ], '조교 확인');
+  if (tab === 'fonts') { Views._fontArchive(el, tabBar); drawTabs(); return; }
+
   el.innerHTML = `
   <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
     <div>
       <h1 class="text-2xl font-extrabold tracking-tight">조교 확인</h1>
-      <p class="text-on-surface-variant text-[14px] mt-1">반마다 시간표를 따라 점검하고, 수시 업무를 완료 체크합니다.</p>
+      <p class="text-on-surface-variant text-[14px] mt-1">수업 루틴은 반 이름을 누르면 나옵니다. 자료 준비와 수시 업무는 업무 체크에 있습니다.</p>
     </div>
     <div class="flex items-center gap-2 flex-wrap">
       <div class="flex items-center gap-2 text-[13px] text-on-surface-variant">나는
@@ -120,7 +121,7 @@ Views.tasks = function (el) {
   </div>
   ${tabBar}
 
-  <div id="counsel-board"></div>
+  ${board ? '<div id="routine-board"></div>' : `<div id="counsel-board"></div>
 
   <div id="watch-board"></div>
 
@@ -153,13 +154,12 @@ Views.tasks = function (el) {
     </select>
     <label class="flex items-center gap-2 text-[13px] text-on-surface-variant"><input id="tk-showdone" type="checkbox" class="rounded text-secondary focus:ring-secondary"/>완료 항목 표시</label>
   </div>
-  <div id="tk-list" class="space-y-2.5"></div>`;
+  <div id="tk-list" class="space-y-2.5"></div>`}`;
 
-  Counsel.board(document.getElementById('counsel-board'));
-  Watch.board(document.getElementById('watch-board'));
+  if (!board) { Counsel.board(document.getElementById('counsel-board')); Watch.board(document.getElementById('watch-board')); }
   document.getElementById('tk-worker').addEventListener('change', e => { localStorage.setItem('hanti-admin-worker', e.target.value); });
 
-  // ── 정기 루틴 렌더 ── 반마다 한 칸. 이번 주(일요일 22시~다음 일요일 22시)에 수업이 없는 반은 접어 둔다.
+  // ── 정기 루틴 렌더 ── 탭에서 고른 반만. 이번 주(일요일 22시~다음 일요일 22시)에 수업이 없으면 보기만 하고 체크는 막는다.
   function boardState(b) {
     if (b.term) return { on: inTerm, text: inTerm ? '' : '방학에는 하지 않습니다' };
     const dates = (App.db.sessions || []).filter(x => x.courseId === b.course && !x.isVideo).map(x => String(x.date).slice(0, 10)).sort();
@@ -171,13 +171,14 @@ Views.tasks = function (el) {
     if (now) return { on: true, text: md(now) + ' 수업', date: now };
     return { on: false, date: next || dates[dates.length - 1], text: next ? '이번 주 수업 없음, 다음 수업 ' + md(next) : '수업이 모두 끝났습니다' };
   }
-  function drawRoutine() {
+  function drawTabs() {   // 탭의 반 이름 옆에 끝낸 수를 적는다
     const chk = loadRoutine().checks;
-    const leafIds = r => r.subs ? r.subs.map((_, i) => r.id + '-' + i) : [r.id];
+    classes.forEach(b => { document.getElementById('rt-n-' + b.id).textContent = b.st.on ? `${b.leaves.filter(id => chk[id]).length}/${b.leaves.length}` : ''; });
+  }
+  function drawRoutine() {
+    drawTabs();
+    const chk = loadRoutine().checks;
     const doneN = ids => ids.filter(id => chk[id]).length;
-    const boards = BOARDS.map(b => ({ ...CONFIG.CLASS_INFO[b.course], ...b, st: boardState(b), leaves: b.items.flatMap(leafIds) }));
-    const allLeaves = boards.filter(b => b.st.on).flatMap(b => b.leaves);
-    const done = doneN(allLeaves), total = allLeaves.length;
     const by = c => c ? `<div class="text-on-surface-variant text-[11.5px] mt-0.5">✓ ${U.esc(c.by)} ${U.esc(c.at)}</div>` : '';
     const box = (id, on) => `<input type="checkbox" class="rt-chk mt-0.5 w-5 h-5 shrink-0 rounded text-secondary focus:ring-secondary ${on ? 'cursor-pointer' : 'opacity-40'}" data-id="${id}" ${chk[id] ? 'checked' : ''} ${on ? '' : 'disabled'}/>`;
     const itemHTML = (r, on) => {
@@ -193,31 +194,26 @@ Views.tasks = function (el) {
         : `<label class="flex items-start gap-2.5 ${on ? 'cursor-pointer' : ''}">${box(r.id, on)}<div class="min-w-0 flex-1">${text}${goal}${by(chk[r.id])}</div></label>`}</div>`;
     };
     const boardHTML = b => {
-      const n = doneN(b.leaves), used = PHASES.map(([ph, ic], i) => [i === 2 && b.last ? b.last : ph, ic, b.items.filter(r => r.phase === i)]).filter(x => x[2].length);
-      return `<details class="rt-board rounded-xl border border-outline-variant mb-3" data-b="${b.id}" ${(openBoards[b.id] ?? b.st.on) ? 'open' : ''}>
-        <summary class="cursor-pointer px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span class="font-bold text-[15px]">${b.name}</span><span class="font-semibold text-[13.5px] tabular-nums">${b.time}</span>
-          <span class="text-[13px] ${b.st.on ? 'text-secondary font-semibold' : 'text-on-surface-variant'}">${b.st.text}</span>
-          ${b.st.on ? `<span class="ml-auto text-[13px] font-semibold ${n === b.leaves.length ? 'text-secondary' : 'text-on-surface-variant'}">${n}/${b.leaves.length}</span>` : ''}
-        </summary>
-        ${b.staff ? `<p class="px-4 pb-3 text-[13.5px]"><span class="text-on-surface-variant">담당</span> <b>${App.classStaff(b, b.st.date).join(', ')}</b></p>` : ''}
-        <div class="grid md:grid-cols-3 gap-4 px-4 pb-4">${used.map(([ph, ic, items]) => `<div>
+      const used = PHASES.map(([ph, ic], i) => [i === 2 && b.last ? b.last : ph, ic, b.items.filter(r => r.phase === i)]).filter(x => x[2].length);
+      return `<div class="grid md:grid-cols-3 gap-4">${used.map(([ph, ic, items]) => `<div>
           <div class="flex items-center gap-1.5 text-[13px] font-bold mb-2"><span class="material-symbols-outlined text-secondary text-[18px]">${ic}</span>${ph}</div>
           <div class="rounded-lg bg-surface-container-low/50 px-3.5">${items.map(r => itemHTML(r, b.st.on)).join('')}</div>
-        </div>`).join('')}</div>
-      </details>`;
+        </div>`).join('')}</div>`;
     };
-    document.getElementById('routine-board').innerHTML = `
+    const b = board || boards.find(x => x.term), done = doneN(b.leaves), total = b.leaves.length;
+    // 학기 중에만 하는 일은 업무 체크 탭에 두고 방학에는 접어 둔다
+    document.getElementById('routine-board').innerHTML = b.term && !b.st.on ? `
+    <details class="card p-5 mb-6"><summary class="cursor-pointer font-bold text-[16px]">${b.name} <span class="text-on-surface-variant font-normal text-[13px]">${b.st.text}</span></summary><div class="mt-4">${boardHTML(b)}</div></details>` : `
     <section class="card p-5 mb-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <h2 class="font-bold text-[16px] flex items-center gap-2"><span class="material-symbols-outlined text-secondary text-[20px]">event_repeat</span>정기 루틴 <span class="text-on-surface-variant font-normal text-[13px]">${inTerm ? '학기 중' : '2027 겨울방학'} 시간표</span></h2>
+      <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+        <div><h2 class="font-bold text-[18px]">${b.name} <span class="font-semibold text-[14px] tabular-nums ml-1">${b.time}</span></h2>
+          ${b.staff ? `<p class="text-[14px] mt-1"><span class="${b.st.on ? 'text-secondary font-semibold' : 'text-on-surface-variant'} mr-3">${b.st.text}</span><span class="text-on-surface-variant">담당</span> <b>${App.classStaff(b, b.st.date).join(', ')}</b></p>` : ''}</div>
         <span class="chip border ${total && done === total ? 'text-secondary border-secondary/30 bg-secondary-fixed/50' : 'text-on-surface-variant border-outline-variant'}">${done}/${total} 완료</span>
       </div>
       <div class="h-1.5 rounded-full bg-surface-container-low overflow-hidden mb-4"><div class="h-full rounded-full bg-secondary transition-all" style="width:${total ? done / total * 100 : 0}%"></div></div>
-      ${boards.map(boardHTML).join('')}
+      ${boardHTML(b)}
       <p class="text-on-surface-variant text-[12px] mt-3">일을 <b>끝낸 뒤에</b> 체크합니다. 체크는 모든 조교가 함께 쓰고, 매주 <b>일요일 22시</b>에 새로 시작됩니다.</p>
     </section>`;
-    document.querySelectorAll('.rt-board').forEach(d => d.addEventListener('toggle', () => { openBoards[d.dataset.b] = d.open; }));
     document.querySelectorAll('.rt-chk').forEach(c => c.addEventListener('change', async () => {
       const state = loadRoutine(); const me = document.getElementById('tk-worker').value;
       if (c.checked) state.checks[c.dataset.id] = { by: me, at: U.today().slice(5) }; else delete state.checks[c.dataset.id];
@@ -228,6 +224,7 @@ Views.tasks = function (el) {
     }));
   }
   drawRoutine();
+  if (board) return;   // 아래는 업무 체크 탭에만 있다
 
   // ── 자료 준비 체크리스트 (공용 저장 · 매주 일요일 22시 리셋) ──
   // 모든 조교가 함께 보도록 서버(시트)에 숨김 레코드로 저장. 주가 바뀌면 자동으로 빈 상태로 리셋.

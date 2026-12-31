@@ -65,6 +65,13 @@ window.App = {
   },
 
   // ── 진행/종강 강좌 구분 ──
+  ORGS: [['oreum', '[오름] 국어'], ['mexx', 'MEXX']],
+  orgOf(courseId) { return App.senderKeyOf(courseId) === 'hanti' ? 'mexx' : 'oreum'; },
+  // 화면 위쪽 탭. items = [{ href, on, label, icon, id }], id를 주면 이름 옆에 숫자 칸을 둔다
+  tabBar(items, name) {
+    return `<nav class="tabs mb-6" aria-label="${name}">${items.map(t => `<a href="${t.href}" class="tab ${t.on ? 'on' : ''}" ${t.on ? 'aria-current="page"' : ''}>
+      ${t.icon ? `<span class="material-symbols-outlined text-[18px]">${t.icon}</span>` : ''}<span>${t.label}${t.id ? `<b id="${t.id}"></b>` : ''}</span></a>`).join('')}</nav>`;
+  },
   courseEnded(id) { return (CONFIG.ENDED_COURSES || []).includes(id); },
   activeCourses() { return App.db.courses.filter(c => !App.courseEnded(c.id)); },
   endedCourses() { return App.db.courses.filter(c => App.courseEnded(c.id)); },
@@ -81,7 +88,7 @@ window.App = {
 
   // ── 문자 발송 ──
   // 강좌 → 발신 구분('hanti'|'oreum') 및 표시 번호
-  senderKeyOf(courseId) { return (CONFIG.MEXX_COURSES || []).includes(courseId) ? 'hanti' : 'oreum'; },
+  senderKeyOf(courseId) { return /^y27-mexx-/.test(courseId || '') || (CONFIG.MEXX_COURSES || []).includes(courseId) ? 'hanti' : 'oreum'; },
   senderNumberOf(key) { return key === 'oreum' ? CONFIG.SENDER_OREUM : CONFIG.SENDER_HANTI; },
   // 과제 검사(hwsys) 호출은 허브 서버 중계로만 한다(로그인 확인 후 서버가 API 키로 호출, 2026-09-18 보안 수정)
   async hwCall(hwAction, params) {

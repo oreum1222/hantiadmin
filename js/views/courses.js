@@ -1,7 +1,10 @@
 // ═══ 강의 관리 ═══
 Views.courses = function (el) {
-  const sub = (location.hash.split('/')[1] || ''); // #courses/h1 → 상세
-  if (sub) return renderDetail(el, sub);
+  // #courses/oreum, #courses/mexx → 학원별 목록 · #courses/h1 → 상세
+  const sub = (location.hash.split('/')[1] || ''), isOrg = App.ORGS.some(o => o[0] === sub);
+  if (sub && !isOrg) return renderDetail(el, sub);
+  const inOrg = o => c => App.orgOf(c.id) === o;
+  const org = isOrg ? sub : App.activeCourses().some(inOrg('mexx')) || !App.db.courses.some(inOrg('oreum')) ? 'mexx' : 'oreum';
 
   const card = c => {
     const n = App.enrolledStudents(c.id).length;
@@ -29,19 +32,20 @@ Views.courses = function (el) {
         </div>
       </div>`;
   };
-  const active = App.activeCourses(), ended = App.endedCourses();
+  const active = App.activeCourses().filter(inOrg(org)), ended = App.endedCourses().filter(inOrg(org));
   el.innerHTML = `
   <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
     <div>
       <h1 class="text-2xl font-extrabold tracking-tight">강의 관리</h1>
       <p class="text-on-surface-variant text-[14px] mt-1">진행 ${active.length}개 · 종강 ${ended.length}개</p>
     </div>
-    <button class="btn btn-primary" onclick="Views._courseForm()"><span class="material-symbols-outlined text-[18px]">add</span>강좌 추가</button>
+    <button class="btn btn-primary" onclick="Views._courseForm('', '${org}')"><span class="material-symbols-outlined text-[18px]">add</span>강좌 추가</button>
   </div>
-  <div class="grid md:grid-cols-2 gap-4 mb-6">${active.length ? active.map(card).join('') : '<p class="text-on-surface-variant text-[13px]">진행 중인 강좌가 없습니다.</p>'}</div>
-  ${window.Issues ? Issues.slot('common', '공통 운영 이슈', '조교 단톡에서 나온 강좌 공통 사항입니다. 강좌별 이슈는 각 강좌를 누르면 맨 위에 있습니다.') : ''}
+  ${App.tabBar(App.ORGS.map(([id, label]) => ({ href: '#courses/' + id, on: id === org, label: `${label} ${App.activeCourses().filter(inOrg(id)).length}` })), '학원')}
+  <div class="grid md:grid-cols-2 gap-4 mb-6">${active.length ? active.map(card).join('') : `<p class="text-on-surface-variant text-[14px] py-6">${App.ORGS.find(o => o[0] === org)[1]}에 진행 중인 강좌가 없습니다.</p>`}</div>
+  ${window.Issues && org === 'mexx' ? Issues.slot('common', '공통 운영 이슈', '조교 단톡에서 나온 강좌 공통 사항입니다. 강좌별 이슈는 각 강좌를 누르면 맨 위에 있습니다.') : ''}
   ${ended.length ? App.endedBox(ended.length, `<div class="grid md:grid-cols-2 gap-4">${ended.map(card).join('')}</div>`) : ''}`;
-  if (window.Issues) Issues.draw('common');
+  if (window.Issues && org === 'mexx') Issues.draw('common');
 };
 
 // ── 강좌 상세 ──
@@ -73,7 +77,7 @@ function renderDetail(el, courseId) {
   const sessions = App.sessionsOf(c.id);
 
   el.innerHTML = `
-  <button class="btn btn-ghost !px-3 mb-4" onclick="location.hash='#courses'"><span class="material-symbols-outlined text-[18px]">arrow_back</span>강좌 목록</button>
+  <button class="btn btn-ghost !px-3 mb-4" onclick="location.hash='#courses/${App.orgOf(c.id)}'"><span class="material-symbols-outlined text-[18px]">arrow_back</span>강좌 목록</button>
   <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
     <div>
       <span class="chip border ${c.kind === '단과' ? 'text-secondary border-secondary/30 bg-secondary-fixed/50' : 'text-blue-400 border-blue-400/30 bg-blue-400/10'}">${U.esc(c.kind)}</span>
@@ -162,15 +166,18 @@ function renderDetail(el, courseId) {
 }
 
 // ── 강좌 추가/수정 모달 ──
-Views._courseForm = function (courseId) {
+// 새 강좌의 학원은 id 앞머리(y27-mexx-, y27-oreum-)로 남긴다. 문자 발신번호도 이 앞머리로 갈린다.
+Views._courseForm = function (courseId, org) {
   const c = courseId ? App.courseOf(courseId) : { name: '', grade: '', kind: '단과', day: '일', time: '', room: '', sessionsCount: 5, openDate: '', staff: CONFIG.STAFF[0], material: '' };
   App.modal(`
     <h3 class="font-extrabold text-lg mb-4">${courseId ? '강좌 수정' : '강좌 추가'}</h3>
     <div class="space-y-3">
+      ${courseId ? '' : `<div><label class="lbl" for="cf-org">학원</label><select id="cf-org" class="fld">${App.ORGS.map(([id, label]) => `<option value="${id}" ${id === org ? 'selected' : ''}>${label}</option>`).join('')}</select>
+        <p class="text-on-surface-variant text-[12.5px] mt-1">문자 발신번호가 학원에 따라 정해집니다. 저장한 뒤에는 바꿀 수 없습니다.</p></div>`}
       <div><label class="lbl">강좌명</label><input id="cf-name" class="fld" value="${U.esc(c.name)}" placeholder="예: 고1 단과 · 고전 문법"/></div>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="lbl">대상</label><input id="cf-grade" class="fld" value="${U.esc(c.grade)}" placeholder="고1"/></div>
-        <div><label class="lbl">유형</label><select id="cf-kind" class="fld">${['단과', '썸머스쿨', '정규'].map(k => `<option ${c.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+        <div><label class="lbl">유형</label><select id="cf-kind" class="fld">${[...new Set(['단과', '정규반', '종합반', '썸머스쿨', c.kind])].map(k => `<option ${c.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
         <div><label class="lbl">요일</label><select id="cf-day" class="fld">${['월', '화', '수', '목', '금', '토', '일'].map(d => `<option ${c.day === d ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
         <div><label class="lbl">시간</label><input id="cf-time" class="fld" value="${U.esc(c.time)}" placeholder="10:00–13:00"/></div>
         <div><label class="lbl">강의실</label><input id="cf-room" class="fld" value="${U.esc(c.room)}" placeholder="L관 101호"/></div>
@@ -187,8 +194,11 @@ Views._courseForm = function (courseId) {
   document.getElementById('cf-save').onclick = async () => {
     const v = id => document.getElementById(id).value.trim();
     if (!v('cf-name')) return App.toast('강좌명을 입력하세요.', 'err');
-    const ok = await App.act('upsertCourse', { id: courseId || '', name: v('cf-name'), grade: v('cf-grade'), kind: v('cf-kind'), day: v('cf-day'), time: v('cf-time'), room: v('cf-room'), sessionsCount: +v('cf-cnt') || 0, openDate: v('cf-open'), staff: v('cf-staff'), material: v('cf-mat') }, '강좌를 저장했습니다.');
-    if (ok) { App.closeModal(); App.refresh(); }
+    const to = courseId ? '' : v('cf-org');
+    const ok = await App.act('upsertCourse', { id: courseId || `y27-${to}-${Date.now().toString(36)}`, name: v('cf-name'), grade: v('cf-grade'), kind: v('cf-kind'), day: v('cf-day'), time: v('cf-time'), room: v('cf-room'), sessionsCount: +v('cf-cnt') || 0, openDate: v('cf-open'), staff: v('cf-staff'), material: v('cf-mat') }, '강좌를 저장했습니다.');
+    if (!ok) return;
+    App.closeModal();
+    if (to && location.hash !== '#courses/' + to) location.hash = '#courses/' + to; else App.refresh();
   };
 };
 
