@@ -335,8 +335,18 @@ Views._admissionHTML = function (s) {
     </section>`;
 };
 
-// ── 학생 추가/수정 모달 ──
+// ── 학생 추가/수정 모달 (수업 등록까지 한 번에) ──
 Views._studentForm = function (studentId) {
+  const had = new Set(App.db.enrollments.filter(e => e.studentId === studentId).map(e => e.courseId));
+  const pick = App.ORGS.map(([org, label]) => {
+    const cs = App.activeCourses().filter(c => App.orgOf(c.id) === org);
+    return cs.length ? `<div class="text-[12px] font-bold text-on-surface-variant px-2.5 pt-2 pb-1">${label}</div>${cs.map(c => `
+      <label class="flex items-center gap-3 px-2.5 py-2 rounded-lg ${had.has(c.id) ? 'opacity-60' : 'hover:bg-surface-container-low cursor-pointer'}">
+        <input type="checkbox" class="stf-crs rounded text-secondary focus:ring-secondary" value="${U.esc(c.id)}" ${had.has(c.id) ? 'checked disabled' : ''}/>
+        <span class="font-bold text-[14px] flex-1 min-w-0">${U.esc(c.name)}</span>
+        <span class="text-on-surface-variant text-[12px] whitespace-nowrap">${had.has(c.id) ? '수강 중' : U.esc([c.day, c.time].filter(Boolean).join(' '))}</span>
+      </label>`).join('')}` : '';
+  }).join('');
   const s = studentId ? App.studentOf(studentId) : { name: '', school: '', grade: '', phone: '', parentPhone: '', note: '', status: '재원' };
   App.modal(`
     <h3 class="font-extrabold text-lg mb-4">${studentId ? '학생 정보 수정' : '학생 추가'}</h3>
@@ -347,6 +357,7 @@ Views._studentForm = function (studentId) {
       <div><label class="lbl">학년</label><input id="stf-grade" class="fld" value="${U.esc(s.grade)}" placeholder="고1"/></div>
       <div><label class="lbl">학생 연락처</label><input id="stf-phone" class="fld" value="${U.esc(s.phone)}" placeholder="010-"/></div>
       <div><label class="lbl">학부모 연락처</label><input id="stf-pphone" class="fld" value="${U.esc(s.parentPhone)}" placeholder="010-"/></div>
+      ${pick ? `<div class="col-span-2"><div class="lbl">들을 수업 (여러 개 선택 가능)</div><div class="border border-outline-variant rounded-lg px-1 pb-1">${pick}</div></div>` : ''}
       <div class="col-span-2"><label class="lbl">특이사항</label><textarea id="stf-note" class="fld" rows="2">${U.esc(s.note)}</textarea></div>
       <div class="col-span-2"><label class="lbl">상담 기록</label><textarea id="stf-consult" class="fld" rows="4">${U.esc(s.consult || '')}</textarea></div>
       <div class="col-span-2"><label class="lbl">카톡 문의 · 질답</label><textarea id="stf-qna" class="fld" rows="3" placeholder="카톡 채널로 받은 질문·응답을 날짜와 함께 누적">${U.esc(s.qna || '')}</textarea></div>
@@ -355,11 +366,23 @@ Views._studentForm = function (studentId) {
       <button class="btn btn-ghost" onclick="App.closeModal()">취소</button>
       <button class="btn btn-primary" id="stf-save">저장</button>
     </div>`);
-  document.getElementById('stf-save').onclick = async () => {
+  let sid = studentId || ''; // 학생만 저장되고 수업 등록이 실패했을 때, 다시 저장해도 같은 학생이 두 번 생기지 않게 기억한다
+  const btn = document.getElementById('stf-save');
+  btn.onclick = async () => {
     const v = id => document.getElementById(id).value.trim();
-    if (!v('stf-name')) return App.toast('이름을 입력하세요.', 'err');
-    const ok = await App.act('upsertStudent', { id: studentId || '', name: v('stf-name'), school: v('stf-school'), grade: v('stf-grade'), phone: v('stf-phone'), parentPhone: v('stf-pphone'), note: v('stf-note'), consult: document.getElementById('stf-consult').value.trim(), qna: document.getElementById('stf-qna').value.trim(), status: v('stf-status'), ...(studentId ? { createdAt: App.studentOf(studentId).createdAt } : {}) }, '학생 정보를 저장했습니다.');
-    if (ok) { App.closeModal(); App.refresh(); }
+    const name = v('stf-name');
+    if (!name) return App.toast('이름을 입력하세요.', 'err');
+    const courses = [...document.querySelectorAll('.stf-crs:checked:not(:disabled)')].map(x => x.value);
+    const body = { id: sid, name, school: v('stf-school'), grade: v('stf-grade'), phone: v('stf-phone'), parentPhone: v('stf-pphone'), note: v('stf-note'), consult: document.getElementById('stf-consult').value.trim(), qna: document.getElementById('stf-qna').value.trim(), status: v('stf-status'), ...(sid ? { createdAt: App.studentOf(sid).createdAt } : {}) };
+    btn.disabled = true; btn.textContent = '저장 중';
+    const before = new Set(App.db.students.map(x => x.id));
+    let ok = await App.act('upsertStudent', body);
+    if (ok && !sid) sid = (App.db.students.find(x => !before.has(x.id)) || {}).id;
+    for (const courseId of ok ? courses : []) if (!(ok = await App.act('enroll', { studentId: sid, courseId }))) break;
+    if (!ok) { btn.disabled = false; btn.textContent = '다시 저장'; return; }
+    App.toast(studentId ? '학생 정보를 저장했습니다.' + (courses.length ? ` 수업 ${courses.length}개에 넣었습니다.` : '')
+      : courses.length ? `${name} 학생을 추가하고 수업 ${courses.length}개에 넣었습니다.` : `${name} 학생을 추가했습니다. 수업은 고르지 않았습니다.`, 'ok');
+    App.closeModal(); App.refresh();
   };
 };
 

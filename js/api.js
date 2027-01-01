@@ -190,7 +190,9 @@ window.Api = (function () {
       }
       const j = await Auth.call(action, payload);
       if (!j.ok) throw new Error(j.error || '저장에 실패했습니다.');
-      applyAction(db, action, payload); // 서버 성공 후 로컬 반영
+      // 서버 성공 후 로컬 반영. 새로 만든 항목은 서버가 정한 id를 그대로 쓴다(바로 이어서 수업에 넣거나 고칠 때 어긋나지 않게)
+      const made = /^upsert/.test(action) && !payload.id && j.result && j.result.id;
+      applyAction(db, action, made ? { ...payload, ...j.result } : payload);
       return j.result;
     },
 
