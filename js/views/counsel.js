@@ -11,7 +11,7 @@ window.Counsel = (function () {
   // 그날 수업이 있는 반과 학생. first = 그날이 그 반의 첫 수업인가
   function groups(date) {
     if (HubYear.cur || !App.db) return [];
-    return Object.entries(CONFIG.CLASS_INFO).map(([id, c]) => {
+    return Object.entries(CONFIG.CLASS_INFO).filter(([id]) => App.orgOf(id) === 'mexx').map(([id, c]) => { // 첫 수업 기초 상담은 MEXX 반만
       const dates = App.sessionsOf(id).filter(s => !s.isVideo).map(s => String(s.date).slice(0, 10));
       if (!dates.includes(date)) return null;
       const all = App.enrolledStudents(id).filter(s => s.status !== '퇴원').map(s => ({ s, done: recOf(s.id) }));

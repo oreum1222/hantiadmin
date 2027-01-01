@@ -24,6 +24,7 @@ window.App = {
 
   // DB 조회 헬퍼
   // 그 날짜의 담당 조교
+  classAt(info, date) { return info && info.later && date >= info.later.from ? { ...info, ...info.later } : info; }, // 그 날짜의 수업 시간
   classStaff(info, date) { return info.staff.filter(x => x.from <= date).pop().who; },
   courseOf(id) { return App.db.courses.find(c => c.id === id); },
   studentOf(id) { return App.db.students.find(s => s.id === id); },
