@@ -18,7 +18,7 @@ window.CONFIG = {
 
 
   // 과제 탭에서 '진행 중'으로 볼 hwsys courseId (없으면 종강 토글). 오름 수능정규반(go3-regular) 포함.
-  HW_ACTIVE: ['hanti-dan-h2-hwaeon2', 'hanti-dan-h2-suneung', 'go3-regular', 'y27-mexx-hwaeon', 'y27-mexx-h2-suneung', 'y27-mexx-winter-hwaeon'],
+  HW_ACTIVE: ['hanti-dan-h2-hwaeon2', 'hanti-dan-h2-suneung', 'go3-regular', 'y27-mexx-hwaeon', 'y27-mexx-h2-suneung', 'y27-mexx-winter-hwaeon', 'y27-oreum-h2-suneung', 'y27-oreum-grammar', 'y27-oreum-litterm', 'y27-oreum-go3'],
 
   // 데모 모드 전용 비밀번호 (라이브 모드에서는 서버에서 검증 — 실제 비밀번호를 여기 두지 말 것)
   DEMO_PIN_MASTER: '0000',
@@ -68,6 +68,9 @@ window.CONFIG = {
     g2he: 'hanti-dan-h2-hwaeon2', // 화법과 언어 연합반(가을). 여름 단과는 h2 → hanti-dan-h2-hwaeon
     // 2027 MEXX: 허브와 과제 검사가 같은 id를 쓴다
     'y27-mexx-hwaeon': 'y27-mexx-hwaeon', 'y27-mexx-h2-suneung': 'y27-mexx-h2-suneung', 'y27-mexx-winter-hwaeon': 'y27-mexx-winter-hwaeon',
+    // 2027 [오름] 가경T 반. 고3 정규반은 과제 검사에서 금, 토가 한 반이다
+    'y27-oreum-h2-suneung': 'y27-oreum-h2-suneung', 'y27-oreum-grammar': 'y27-oreum-grammar', 'y27-oreum-litterm': 'y27-oreum-litterm',
+    'y27-oreum-go3-fri': 'y27-oreum-go3', 'y27-oreum-go3-sat': 'y27-oreum-go3',
   },
   // 백엔드 senderFor_가 courseId 'hanti-' 접두로 한티 9279-9349 라우팅함(이미 반영됨). false면 한티 실발송 차단.
   SEND_SENDER_ROUTING: true,

@@ -82,7 +82,7 @@ window.Counsel = (function () {
         redraw(); sync(redraw);
       }));
     };
-    const redraw = () => { draw(); bar(); if (App.view === 'tasks') board(document.getElementById('counsel-board')); };
+    const redraw = () => { draw(); Views._care(); bar(); };
     const close = () => { App.closeModal(); Watch.check(); };
     draw(); if (fresh) sync(redraw);
   }
@@ -91,7 +91,7 @@ window.Counsel = (function () {
   // 수업 날에는 어느 화면에서나 맨 위에 붉은 띠를 둔다
   function bar() {
     document.getElementById('cs-strip')?.remove();
-    const gs = groups(U.today()), n = left(gs); if (!n) return;
+    const gs = groups(U.today()), n = left(gs); if (!n || document.querySelector('#care .cs-card')) return;   // 조교 확인에는 같은 띠가 이미 크게 있다
     const view = document.getElementById('view'), el = document.createElement('button');
     el.id = 'cs-strip'; el.type = 'button';
     el.innerHTML = `<span class="material-symbols-outlined text-[24px]">campaign</span><span class="flex-1 text-left">${titleOf(gs)} <b>${n}명 남음</b></span><span class="cs-open">명단 열기</span>`;
@@ -99,15 +99,11 @@ window.Counsel = (function () {
     view.parentElement.insertBefore(el, view);
   }
 
-  function board(el) {
-    const date = el && nextDate(); if (!el) return;
-    if (!date) { el.innerHTML = ''; return; }
-    const gs = groups(date), now = date === U.today();
-    el.innerHTML = `<section class="cs-card mb-6"><div class="flex flex-wrap items-center gap-3"><span class="material-symbols-outlined text-[34px]">campaign</span>
-      <div class="flex-1 min-w-[200px]"><h2 class="font-extrabold text-[19px] leading-tight">${titleOf(gs)}</h2>
-        <p class="text-[14px] mt-1">${now ? '오늘' : md(date) + ' (' + U.dayName(date) + ')'} ${gs.filter(g => g.left.length).map(g => `${g.name} <b>${g.left.length}명</b>`).join(', ')}</p></div>
-      <button class="cs-open" id="cs-list">명단 열기</button></div></section>`;
-    el.querySelector('#cs-list').addEventListener('click', () => popup(date, true));
+  // 조교 확인의 '먼저 챙길 학생'에 쓸 요약
+  function next() {
+    const date = HubYear.cur ? '' : nextDate(); if (!date) return null;
+    const gs = groups(date);
+    return { date, n: left(gs), first: gs.some(g => g.first), text: gs.filter(g => g.left.length).map(g => `${g.name} ${g.left.length}명`).join(', ') };
   }
 
   // 화면을 그릴 때마다: 로그인 직후, 홈이나 조교 확인에 새로 들어올 때 창을 띄운다
@@ -126,5 +122,5 @@ window.Counsel = (function () {
     const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), min = t => +t.slice(0, 2) * 60 + +t.slice(3);
     if (groups(U.today()).some(g => g.left.length && m >= min(g.start) - 60 && m <= min(g.end) + 30)) popup(U.today());
   }
-  return { check, board, groups, tick };
+  return { check, popup, next, groups, tick };
 })();

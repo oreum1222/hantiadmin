@@ -58,6 +58,8 @@ Views.homework = function (el) {
     });
     const aggOf = (cid, w) => { const a = (subAgg[cid] || {})[w]; if (!a) return null; return { n: a.n, oath: a.oath, solve: a.sN ? Math.round(a.sSum / a.sN) : null, rate: a.rN ? Math.round(a.rSum / a.rN) : null }; };
     const rosterCount = {}; roster.forEach(r => { rosterCount[r.courseId] = (rosterCount[r.courseId] || 0) + 1; });
+    // [오름] 반은 과제 검사 명단에 학생을 넣지 않으므로 허브 수강생 수로 센다
+    hwIds.filter(id => id.startsWith('y27-oreum-') && !rosterCount[id]).forEach(id => { rosterCount[id] = new Set((hwHubs[id] || []).flatMap(h => App.enrolledStudents(h).map(s => s.id))).size; });
     // 독려대상: courseId -> weekLabel -> [names]
     const pendMap = {};
     pending.forEach(p => {

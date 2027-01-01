@@ -101,6 +101,46 @@ window.App = {
   // 문자 바이트 수(한글 2, 그 외 1) 및 SMS/LMS 판별
   smsBytes(text) { let b = 0; for (const ch of String(text || '')) b += ch.charCodeAt(0) > 127 ? 2 : 1; return b; },
 
+  // ── [오름] 수강 신청 시트 자동 연동: 허브를 열면 서버가 시트를 읽어 수강생을 맞춘다(10분에 한 번) ──
+  isSynced: id => ['y27-oreum-h2-suneung', 'y27-oreum-grammar', 'y27-oreum-litterm', 'y27-oreum-go3-fri', 'y27-oreum-go3-sat'].includes(id),
+  _sync: null, _syncing: false,
+  async rosterSync(force) {
+    if (Api.isDemo() || HubYear.cur || App._syncing || !App.db.courses.some(c => App.isSynced(c.id))) return;
+    App._syncing = true; App._drawSync();
+    try {
+      const j = await Auth.call('oreumSync', force ? { force: 1 } : {});
+      if (!j.ok) throw new Error(j.error);
+      App._sync = j.result;
+      if (j.result.changed) {
+        // 창이 떠 있거나 출결처럼 적는 중이면 기다렸다가, 끝나면 새로 받아 그린다
+        const free = () => ['home', 'courses', 'students'].includes(location.hash.split('/')[0].slice(1) || 'home') && !document.getElementById('modal-root').innerHTML && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+        const n = j.result.changed;
+        const put = async () => {
+          if (!free()) return setTimeout(put, 1000);
+          const db = await Api.load();
+          if (!free()) return setTimeout(put, 1000);
+          App.db = db; App.render(); App.toast(`수강 신청 시트에서 바뀐 ${n}건을 반영했습니다.`, 'ok');
+        };
+        put().catch(() => App.toast('바뀐 수강생이 있습니다. 새로고침하면 보입니다.', 'ok'));
+      } else if (force) App.toast(j.result.error ? '시트를 읽지 못했습니다.' : '바뀐 수강생이 없습니다.', j.result.error ? 'err' : 'ok');
+    } catch (e) { App._sync = { error: e.message || '연결하지 못했습니다.', log: [], held: [] }; }
+    App._syncing = false; App._drawSync();
+  },
+  _drawSync() { const b = document.getElementById('roster-sync'); if (b) b.outerHTML = App.rosterSyncBox(); },
+  rosterSyncBox() {
+    const s = App._sync, at = t => { const m = String(t || '').match(/^\d+-(\d+)-(\d+)T(\d+:\d+)/); return m ? `${+m[1]}/${+m[2]} ${m[3]}` : ''; };
+    const bad = s ? [s.error, ...(s.held || [])].filter(Boolean) : [];
+    return `<section id="roster-sync" class="card p-4 mb-4 text-[13px]" aria-live="polite">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span><b>수강 신청 시트와 자동 연동</b> <span class="text-on-surface-variant">${App._syncing ? '확인하는 중입니다' : s && s.at ? '마지막 확인 ' + at(s.at) : s ? '확인하지 못했습니다' : '아직 확인하지 않았습니다'}</span></span>
+        <button class="btn btn-ghost !py-1.5 !px-3 text-[12.5px]" onclick="App.rosterSync(true)" ${App._syncing ? 'disabled' : ''}>지금 확인</button>
+      </div>
+      ${bad.map(x => `<p class="text-amber-500 mt-2">${U.esc(x)}</p>`).join('')}
+      ${s && (s.log || []).length ? `<details class="mt-2"><summary class="cursor-pointer text-on-surface-variant">최근 바뀐 수강생 ${s.log.length}건</summary>
+        <ul class="mt-2 space-y-1">${s.log.map(l => `<li>${at(l.at)} <b>${U.esc(l.n)}</b> ${U.esc(l.c)}${l.t === '뺌' ? '에서 뺌' : '에 새로 넣음'}</li>`).join('')}</ul></details>` : ''}
+    </section>`;
+  },
+
   // ── 과제(숙제) 라이브 연동: 과제 검사 시스템에서 주차별 과제 범위 조회(세션당 1회 캐시) ──
   // 과제 검사 시스템 강좌 레지스트리(정의)를 가볍게 로드 — 6MB list 대신 courses.js(≈10KB)
   hwCourseList() {
@@ -282,7 +322,8 @@ window.App = {
     const d = document.documentElement;
     const toLight = d.classList.contains('dark');
     d.classList.toggle('dark', !toLight); d.classList.toggle('light', toLight);
-    localStorage.setItem('mexx-theme', toLight ? 'light' : 'dark');
+    localStorage.setItem('hub-theme', toLight ? 'light' : 'dark');
+    document.querySelector('meta[name=theme-color]').content = toLight ? '#E9EEF5' : '#141E2F';
   }
   ['theme-toggle', 'theme-toggle-m'].forEach(id => document.getElementById(id)?.addEventListener('click', toggleTheme));
   // 잠금
@@ -328,6 +369,7 @@ window.App = {
     }
     gate.classList.add('hidden'); shell.classList.remove('hidden');
     App.render();
+    App.rosterSync();
   }
 
   window.addEventListener('hashchange', () => { if (App.db) App.render(); });

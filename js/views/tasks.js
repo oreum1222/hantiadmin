@@ -1,5 +1,6 @@
 // ═══ 조교 확인 (운영진 업무 체크리스트) ═══
-// 위쪽 탭: 업무 체크(자료 준비, 수시 업무, 알림) · 반마다 정기 루틴(수업 전/중/후) · 폰트 아카이브
+// 위쪽 탭: 업무 체크 · 반마다 정기 루틴(수업 전/중/후) · 폰트 아카이브
+// 업무 체크의 순서(2027-01-01): 먼저 챙길 학생 → 이번 주 자료 준비와 수시 업무 → 접어 둔 안내. 푸시 알림과 알림 루틴은 '알림 설정' 창에 있다.
 Views.tasks = function (el) {
   const worker = localStorage.getItem('hanti-admin-worker') || CONFIG.STAFF[1] || '실장';
   App.db.tasks || (App.db.tasks = []);
@@ -20,7 +21,7 @@ Views.tasks = function (el) {
     { id: 'hw', course: 'y27-mexx-hwaeon', items: sunday('hw', { print: '09:05', rec: '09:50', give: '09:55', collect: '10:00~10:10', after: '13:30 이후' }) },
     { id: 'su', course: 'y27-mexx-h2-suneung', items: sunday('su', { print: '13:05', rec: '13:50', give: '13:55', collect: '14:00~14:10', after: '17:30 이후',
       printNote: '오전 수업이 13:30에 끝나 사이가 30분뿐. 오전 수업이 끝나기 전에 세어 두기' }) },
-    { id: 'wi', course: 'y27-mexx-winter-hwaeon', last: '마무리', items: [
+    { id: 'wi', course: 'y27-mexx-winter-hwaeon', tab: '윈터스쿨', last: '마무리', items: [
       { id: 'wi-ready', phase: 0, when: '08:00 전후', task: '도착해서 준비', subs: ['시험지와 좌석표 준비', '입력용 기기 충전 확인', '오늘 할 일과 담당자를 단톡에 적기'] },
       { id: 'wi-test', phase: 1, when: '09:00~09:15', task: '복습 시험 감독', note: '늦어도 09:20에 마침. 돌아다니며 부정행위 방지' },
       { id: 'wi-mark', phase: 1, when: '시험 직후', task: '채점과 시험지 걷기', note: '조교가 앞에서 뒤로 자리 순서대로 직접 걷기', subs: ['자가 채점하고 점수 적게 하기', '시험지 걷기', '같은 시험지를 새것으로 다시 배부'] },
@@ -38,31 +39,32 @@ Views.tasks = function (el) {
   const PHASES = [['수업 전', 'inventory_2'], ['수업 중', 'edit_note'], ['수업 후', 'fact_check']];
 
   // ── 매주 나가는 자료 준비 점검 (가경T·조교 공용) ──
+  // par: 순서 없이 함께 하는 단계(지금 할 단계를 표시하지 않는다) · act: 체크 이름(기본 '완료')
   const MATERIALS = [
     { group: '화법과 언어', icon: 'record_voice_over', items: [
       { id: 'mat-hy-6', label: '복습 워크북' },
-      { id: 'mat-hy-2', label: '전주차 해설지 자료' },
-      { id: 'mat-hy-3', label: '전주차 오답률 자료' },
-      { id: 'mat-hy-5', label: '숙제 검사 리포트 문자 발송' },
+      { id: 'mat-hy-2', label: '전주차 해설지' },
+      { id: 'mat-hy-3', label: '전주차 오답률' },
+      { id: 'mat-hy-5', label: '숙제 리포트 문자', act: '발송' },
     ] },
     { group: '수능 국어', icon: 'menu_book', items: [
       { id: 'mat-su-1', label: '교재', steps: [
-        { id: 'a', label: '밑작업 완료', by: '조교' },
-        { id: 'b', label: '함께 읽기 작성', by: '가경T' },
-        { id: 'c', label: '최종 검수 및 수정', by: '조교' },
+        { id: 'a', label: '밑작업', by: '조교' },
+        { id: 'b', label: '함께 읽기', by: '가경T' },
+        { id: 'c', label: '최종 검수, 수정', by: '조교' },
       ] },
       { id: 'mat-su-2', label: '워크북', steps: [
         { id: 'a', label: '취합', by: '가경T' },
-        { id: 'b', label: '검수 및 수정', by: '조교' },
-        { id: 'c', label: '돌아보기 자료', by: '가경T' },
-        { id: 'd', label: '돌아보기 자료 검수', by: '조교' },
+        { id: 'b', label: '검수, 수정', by: '조교' },
+        { id: 'c', label: '돌아보기', by: '가경T' },
+        { id: 'd', label: '돌아보기 검수', by: '조교' },
       ] },
-      { id: 'mat-su-3', label: '교재 및 워크북 해설지', steps: [
-        { id: 'a', label: '교재 해설지 초안', by: '경은' },
-        { id: 'b', label: '워크북 해설지 초안', by: '재희' },
+      { id: 'mat-su-3', label: '해설지', par: true, steps: [
+        { id: 'a', label: '교재 초안', by: '경은' },
+        { id: 'b', label: '워크북 초안', by: '재희' },
         { id: 'c', label: '최종 전달', by: '' },
       ] },
-      { id: 'mat-su-4', label: '숙제 검사 리포트 문자 발송' },
+      { id: 'mat-su-4', label: '숙제 리포트 문자', act: '발송' },
     ] },
     { group: '학기 중 내신 자료', icon: 'school', term: true, items: [
       { id: 'mat-hy-1', label: '내신형 문항 모음 워크북' },
@@ -100,63 +102,55 @@ Views.tasks = function (el) {
   const classes = boards.filter(b => !b.term), asked = location.hash.split('/')[1];
   const board = classes.find(b => b.id === asked), tab = board || asked === 'fonts' ? asked : 'work';
   const tabBar = App.tabBar([
-    { href: '#tasks', on: tab === 'work', label: '업무 체크', icon: 'checklist' },
-    ...classes.map(b => ({ href: '#tasks/' + b.id, on: tab === b.id, label: b.name + ' 루틴', icon: 'event_repeat', id: 'rt-n-' + b.id })),
-    { href: '#tasks/fonts', on: tab === 'fonts', label: '폰트 아카이브', icon: 'edit_note' },
+    { href: '#tasks', on: tab === 'work', label: '업무 체크' },
+    ...classes.map(b => ({ href: '#tasks/' + b.id, on: tab === b.id, label: (b.tab || b.name) + ' 루틴', id: 'rt-n-' + b.id })),
+    { href: '#tasks/fonts', on: tab === 'fonts', label: '폰트 아카이브' },
   ], '조교 확인');
   if (tab === 'fonts') { Views._fontArchive(el, tabBar); drawTabs(); return; }
 
   el.innerHTML = `
-  <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
-    <div>
-      <h1 class="text-2xl font-extrabold tracking-tight">조교 확인</h1>
-      <p class="text-on-surface-variant text-[14px] mt-1">수업 루틴은 반 이름을 누르면 나옵니다. 자료 준비와 수시 업무는 업무 체크에 있습니다.</p>
-    </div>
-    <div class="flex items-center gap-2 flex-wrap">
-      <div class="flex items-center gap-2 text-[13px] text-on-surface-variant">나는
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h1 class="text-2xl font-extrabold tracking-tight">조교 확인</h1>
+    <div class="flex items-center gap-2">
+      ${window.Push ? '<button class="btn btn-ghost" id="tk-alarm">알림 설정</button>' : ''}
+      <label class="flex items-center gap-2 text-[14px] text-on-surface-variant">나는
         <select id="tk-worker" class="fld !w-auto">${CONFIG.STAFF.map(s => `<option ${s === worker ? 'selected' : ''}>${s}</option>`).join('')}</select>
-      </div>
-      <button class="btn btn-primary" onclick="Views._taskForm()"><span class="material-symbols-outlined text-[18px]">add_task</span>수시 업무 추가</button>
+      </label>
     </div>
   </div>
   ${tabBar}
 
-  ${board ? '<div id="routine-board"></div>' : `<div id="counsel-board"></div>
+  ${board ? '<div id="routine-board"></div>' : `<div id="care"></div>
 
-  <div id="watch-board"></div>
-
-  <div id="push-card" class="card p-4 mb-6"></div>
-
-  <div id="push-routines"></div>
-
-  <section class="card p-5 mb-6 border-2 border-amber-500/40 bg-amber-500/5">
-    <h2 class="font-bold text-[16px] flex items-center gap-2 mb-2.5 text-amber-500"><span class="material-symbols-outlined text-[20px]">campaign</span>신규생 있을 시 필독</h2>
-    <ol class="space-y-2 text-[13.5px] pl-0.5">
-      <li><b class="text-amber-500">1)</b> 대면 상담지 작성 후 <b>바로 단톡에 공유</b> — 파일명 <span class="font-semibold bg-surface-container-low rounded px-1.5 py-0.5">YYMMDD_강의명_학생명_상담담당자명</span> 으로 통일</li>
-      <li><b class="text-amber-500">2)</b> 솔라피에 주소록 추가 (학생 및 학부모님 모두)</li>
-      <li><b class="text-amber-500">3)</b> 학습 진단 하게 하기</li>
-      <li><b class="text-amber-500">4)</b> 관리자 대시보드 <b>문자 발송 탭</b>에서 학생 및 학부모님 신규 문자 발송 <span class="text-on-surface-variant">(템플릿 저장돼 있음)</span></li>
-    </ol>
-  </section>
-
-  <div id="mat-board"></div>
-
-  <div id="routine-board"></div>
-
-  <div class="flex items-center gap-2 mb-3 mt-2">
-    <span class="material-symbols-outlined text-secondary text-[20px]">assignment</span>
-    <h2 class="font-bold text-[16px]">수시 업무</h2>
+  <div class="tk-two">
+    <section class="card tk-card" id="mat-board"></section>
+    <section class="card tk-card tk-jobs">
+      <div class="flex items-center justify-between gap-3 mb-3"><h2>수시 업무</h2>
+        <button class="btn btn-primary !py-1.5 !px-3.5 text-[14px]" onclick="Views._taskForm()" aria-label="수시 업무 추가">추가</button></div>
+      <div id="tk-list"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+        <select id="tk-assignee" class="fld !w-auto !py-1.5 !text-[13px]" aria-label="담당으로 골라 보기">
+          <option value="">전체 담당</option><option>전체(모두)</option>
+          ${CONFIG.STAFF.map(s => `<option>${s}</option>`).join('')}
+        </select>
+        <label class="flex items-center gap-2 text-[13px] text-on-surface-variant cursor-pointer"><input id="tk-showdone" type="checkbox" class="rounded text-secondary focus:ring-secondary"/>끝난 일도 보기</label>
+      </div>
+    </section>
   </div>
-  <div class="card p-4 mb-4 flex flex-wrap gap-3 items-center">
-    <select id="tk-assignee" class="fld !w-auto">
-      <option value="">전체 담당</option><option>전체(모두)</option>
-      ${CONFIG.STAFF.map(s => `<option>${s}</option>`).join('')}
-    </select>
-    <label class="flex items-center gap-2 text-[13px] text-on-surface-variant"><input id="tk-showdone" type="checkbox" class="rounded text-secondary focus:ring-secondary"/>완료 항목 표시</label>
-  </div>
-  <div id="tk-list" class="space-y-2.5"></div>`}`;
+  ${inTerm ? '<div id="routine-board"></div>' : ''}
+  <section class="card tk-fold">
+    <details><summary><b>신규생이 오면 할 일</b><span>상담지, 주소록, 학습 진단, 안내 문자</span></summary>
+      <ol class="list-decimal pl-5 space-y-1.5 text-[14px] pb-4">
+        <li>대면 상담지를 쓰고 <b>바로 단톡에 공유</b>하기<br><span class="text-on-surface-variant">파일명: YYMMDD_강의명_학생명_상담담당자명</span></li>
+        <li>솔라피 주소록에 학생과 학부모 모두 추가하기</li>
+        <li>학습 진단 하게 하기</li>
+        <li><a href="#message" class="underline underline-offset-2">문자 발송</a>에서 학생과 학부모에게 신규 문자 보내기 <span class="text-on-surface-variant">(템플릿 저장돼 있음)</span></li>
+      </ol></details>
+    ${inTerm ? '' : '<div id="routine-board"></div>'}
+  </section>`}`;
 
-  if (!board) { Counsel.board(document.getElementById('counsel-board')); Watch.board(document.getElementById('watch-board')); }
+  Views._care();
+  document.getElementById('tk-alarm')?.addEventListener('click', () => Push.settings());
   document.getElementById('tk-worker').addEventListener('change', e => { localStorage.setItem('hanti-admin-worker', e.target.value); });
 
   // ── 정기 루틴 렌더 ── 탭에서 고른 반만. 이번 주(일요일 22시~다음 일요일 22시)에 수업이 없으면 보기만 하고 체크는 막는다.
@@ -174,6 +168,7 @@ Views.tasks = function (el) {
   function drawTabs() {   // 탭의 반 이름 옆에 끝낸 수를 적는다
     const chk = loadRoutine().checks;
     classes.forEach(b => { document.getElementById('rt-n-' + b.id).textContent = b.st.on ? `${b.leaves.filter(id => chk[id]).length}/${b.leaves.length}` : ''; });
+    const on = el.querySelector('.tab.on'); if (on) on.parentElement.scrollLeft = on.offsetLeft - 40;   // 좁은 화면에서 고른 탭이 보이게
   }
   function drawRoutine() {
     drawTabs();
@@ -203,7 +198,8 @@ Views.tasks = function (el) {
     const b = board || boards.find(x => x.term), done = doneN(b.leaves), total = b.leaves.length;
     // 학기 중에만 하는 일은 업무 체크 탭에 두고 방학에는 접어 둔다
     document.getElementById('routine-board').innerHTML = b.term && !b.st.on ? `
-    <details class="card p-5 mb-6"><summary class="cursor-pointer font-bold text-[16px]">${b.name} <span class="text-on-surface-variant font-normal text-[13px]">${b.st.text}</span></summary><div class="mt-4">${boardHTML(b)}</div></details>` : `
+    <details><summary><b>${b.name}</b><span>${b.st.text}</span></summary>
+      ${MATS_LATER.map(g => `<p class="text-[14px] mb-3"><b>자료:</b> ${g.items.map(it => U.esc(it.label)).join(', ')}</p>`).join('')}<div class="pb-4">${boardHTML(b)}</div></details>` : `
     <section class="card p-5 mb-6">
       <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div><h2 class="font-bold text-[18px]">${b.name} <span class="font-semibold text-[14px] tabular-nums ml-1">${b.time}</span></h2>
@@ -245,49 +241,22 @@ Views.tasks = function (el) {
     const chk = loadMat().checks;
     const allIds = MATS.flatMap(g => g.items.flatMap(matLeaves));
     const done = allIds.filter(id => chk[id]).length, total = allIds.length;
-    // 단계 한 줄
-    const stepRow = (lid, label, by) => { const c = chk[lid]; return `
-      <label class="flex items-start gap-2 py-1.5 cursor-pointer">
-        <input type="checkbox" class="mat-chk mt-0.5 w-[18px] h-[18px] rounded text-secondary focus:ring-secondary cursor-pointer" data-id="${lid}" ${c ? 'checked' : ''}/>
-        <div class="min-w-0 flex-1 ${c ? 'opacity-55' : ''}">
-          <div class="text-[12.5px] leading-snug ${c ? 'line-through' : ''}">${U.esc(label)}${by ? ` <span class="text-on-surface-variant text-[11px]">· ${U.esc(by)}</span>` : ''}</div>
-          ${c ? `<div class="text-on-surface-variant text-[10.5px]">✓ ${U.esc(c.by)} ${U.esc(c.at)}</div>` : ''}
-        </div>
-      </label>`; };
-    // 단일 체크 항목(하위 단계 없음)
-    const cell = it => { const c = chk[it.id]; return `
-      <label class="flex items-start gap-2.5 rounded-lg border border-outline-variant bg-surface-container-low/30 px-3 py-2.5 cursor-pointer hover:border-secondary/40 transition-colors">
-        <input type="checkbox" class="mat-chk mt-0.5 w-5 h-5 rounded text-secondary focus:ring-secondary cursor-pointer" data-id="${it.id}" ${c ? 'checked' : ''}/>
-        <div class="min-w-0 flex-1 ${c ? 'opacity-55' : ''}">
-          <div class="text-[13px] font-medium leading-snug ${c ? 'line-through' : ''}">${U.esc(it.label)}</div>
-          ${c ? `<div class="text-on-surface-variant text-[11px] mt-0.5">✓ ${U.esc(c.by)} ${U.esc(c.at)}</div>` : ''}
-        </div>
-      </label>`; };
-    // 하위 단계 항목(교재/워크북/해설지) — 제목 + 진행 + 단계들
-    const stepCard = it => { const lv = matLeaves(it); const sd = lv.filter(id => chk[id]).length; const full = sd === lv.length; return `
-      <div class="rounded-lg border ${full ? 'border-secondary/40 bg-secondary-fixed/20' : 'border-outline-variant bg-surface-container-low/30'} px-3.5 py-3">
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <div class="font-bold text-[13.5px]">${U.esc(it.label)}</div>
-          <span class="chip border ${full ? 'text-secondary border-secondary/30 bg-secondary-fixed/50' : 'text-on-surface-variant border-outline-variant'}">${sd}/${lv.length}</span>
-        </div>
-        <div class="divide-y divide-outline-variant/60">${it.steps.map(s => stepRow(it.id + '-' + s.id, s.label, s.by)).join('')}</div>
-      </div>`; };
+    const chkBox = id => `<input type="checkbox" class="mat-chk w-[18px] h-[18px] shrink-0 rounded text-secondary focus:ring-secondary cursor-pointer" data-id="${id}" ${chk[id] ? 'checked' : ''}/>`;
+    // 끝난 단계에는 맡은 사람 대신 체크한 사람과 날짜를 적는다
+    const who = (id, by) => { const c = chk[id], t = c ? c.by + ' ' + c.at : by; return t ? ` <small>${U.esc(t)}</small>` : ''; };
+    const row = it => {
+      if (!it.steps) return `<label class="tk-mat one"><b>${U.esc(it.label)}</b><span class="tk-step ${chk[it.id] ? 'done' : ''}">${chkBox(it.id)}<span><i>${it.act || '완료'}</i>${who(it.id)}</span></span></label>`;
+      const now = it.par ? -1 : it.steps.findIndex(s => !chk[it.id + '-' + s.id]);
+      return `<div class="tk-mat"><b>${U.esc(it.label)}</b><div class="tk-steps">${it.steps.map((s, i) => { const id = it.id + '-' + s.id;
+        return `<label class="tk-step ${chk[id] ? 'done' : i === now ? 'now' : ''}">${chkBox(id)}<span><i>${U.esc(s.label)}</i>${who(id, s.by)}</span></label>`; }).join('')}</div></div>`;
+    };
     document.getElementById('mat-board').innerHTML = `
-    <section class="card p-5 mb-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <h2 class="font-bold text-[16px] flex items-center gap-2"><span class="material-symbols-outlined text-secondary text-[20px]">inventory</span>자료 준비 체크리스트 <span class="text-on-surface-variant font-normal text-[13px]">매주 나가는 자료 점검 · 조교 공용</span></h2>
-        <span class="chip border ${done === total ? 'text-secondary border-secondary/30 bg-secondary-fixed/50' : 'text-on-surface-variant border-outline-variant'}">${done}/${total} 완료</span>
-      </div>
-      <div class="h-1.5 rounded-full bg-surface-container-low overflow-hidden mb-4"><div class="h-full rounded-full bg-secondary transition-all" style="width:${total ? done / total * 100 : 0}%"></div></div>
-      <div class="space-y-3.5">
-        ${MATS.map(g => { const lv = g.items.flatMap(matLeaves); const gd = lv.filter(id => chk[id]).length; const hasSteps = g.items.some(it => it.steps); return `<div>
-          <div class="flex items-center gap-1.5 text-[13px] font-bold mb-2"><span class="material-symbols-outlined text-secondary text-[18px]">${g.icon}</span>${U.esc(g.group)} <span class="text-on-surface-variant font-normal">${gd}/${lv.length}</span></div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">${g.items.map(it => it.steps ? stepCard(it) : cell(it)).join('')}</div>
-        </div>`; }).join('')}
-      </div>
-      ${MATS_LATER.map(g => `<p class="text-on-surface-variant text-[12.5px] mt-3.5"><b>${U.esc(g.group)}</b>는 학기 중에 다시 나옵니다: ${g.items.map(it => U.esc(it.label)).join(', ')}</p>`).join('')}
-      <p class="text-on-surface-variant text-[11px] mt-3">체크는 <b>모든 조교가 공유</b>합니다(서버 저장). 매주 <b>일요일 22시</b>에 자동으로 새로 시작됩니다.</p>
-    </section>`;
+      <div class="flex items-center justify-between gap-3"><h2>이번 주 자료 준비</h2><span class="font-extrabold tabular-nums" aria-label="${total}개 가운데 ${done}개 끝남">${done} / ${total}</span></div>
+      <div class="h-1.5 rounded-full bg-surface-container overflow-hidden mt-2.5"><div class="h-full rounded-full bg-secondary transition-all" style="width:${total ? done / total * 100 : 0}%"></div></div>
+      ${MATS.map(g => { const lv = g.items.flatMap(matLeaves); return `
+      <div class="flex justify-between text-[14px] font-extrabold mt-4 mb-1"><span>${U.esc(g.group)}</span><span class="text-on-surface-variant font-semibold tabular-nums">${lv.filter(id => chk[id]).length} / ${lv.length}</span></div>
+      ${g.items.map(row).join('')}`; }).join('')}
+      <p class="text-on-surface-variant text-[12.5px] mt-3">모든 조교가 함께 쓰는 체크입니다. 매주 일요일 22시에 새로 시작합니다.</p>`;
     document.querySelectorAll('.mat-chk').forEach(c => c.addEventListener('change', async () => {
       const state = loadMat(); const me = document.getElementById('tk-worker').value;
       if (c.checked) state.checks[c.dataset.id] = { by: me, at: U.today().slice(5) }; else delete state.checks[c.dataset.id];
@@ -299,16 +268,13 @@ Views.tasks = function (el) {
   }
   drawMaterials();
 
-  // ── 푸시 알림 카드 + 알림 루틴 ──
-  if (window.Push) { Push.drawCard(); Push.drawRoutines(); }
-
   // ── 수시 업무 (DB 연동) ──
   function dday(due) {
     if (!due) return '';
     const diff = Math.round((new Date(due + 'T00:00:00') - new Date(U.today() + 'T00:00:00')) / 864e5);
-    if (diff < 0) return `<span class="chip border text-red-400 bg-red-400/10 border-red-400/30">지연 ${-diff}일</span>`;
-    if (diff === 0) return '<span class="chip border text-yellow-500 bg-yellow-500/10 border-yellow-500/30">오늘 마감</span>';
-    return `<span class="chip border border-outline-variant text-on-surface-variant">D-${diff}</span>`;
+    if (diff < 0) return `<b class="text-red-400">${-diff}일 지남</b>`;
+    if (diff === 0) return '<b class="text-amber-500">오늘까지</b>';
+    return `${+due.slice(5, 7)}월 ${+due.slice(8, 10)}일까지`;
   }
   function draw() {
     const fa = document.getElementById('tk-assignee').value;
@@ -318,21 +284,17 @@ Views.tasks = function (el) {
     const pend = list.filter(t => t.status !== '완료').sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
     const done = list.filter(t => t.status === '완료').sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
     const rows = showDone ? [...pend, ...done] : pend;
-    document.getElementById('tk-list').innerHTML = rows.length ? rows.map(t => `
-      <div class="card p-4 flex items-start gap-3 ${t.status === '완료' ? 'opacity-60' : ''}">
-        <input type="checkbox" class="tk-chk mt-1 w-5 h-5 rounded text-secondary focus:ring-secondary cursor-pointer" data-id="${t.id}" ${t.status === '완료' ? 'checked' : ''}/>
-        <div class="min-w-0 flex-1 row-click" onclick="Views._taskForm('${t.id}')">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-bold text-[15px] ${t.status === '완료' ? 'line-through' : ''}">${U.esc(t.title)}</span>
-            ${t.assignee ? `<span class="chip border text-secondary border-secondary/30 bg-secondary-fixed/50">${U.esc(t.assignee)}</span>` : ''}
-            ${t.status !== '완료' ? dday(t.due) : ''}
-            ${t.status === '완료' ? `<span class="chip border text-secondary border-secondary/25 bg-secondary-fixed/40">✓ ${U.esc(t.doneBy || '')} · ${U.fmtD(t.doneAt)}</span>` : ''}
-          </div>
-          ${t.detail ? `<p class="text-on-surface-variant text-[13px] mt-1 whitespace-pre-wrap">${U.esc(t.detail)}</p>` : ''}
-          <p class="text-on-surface-variant text-[11px] mt-1.5">등록 ${U.esc(t.by || '')}${t.due ? ' · 마감 ' + U.fmtD(t.due) : ''}</p>
-        </div>
-      </div>`).join('')
-      : `<div class="card p-10 text-center text-on-surface-variant text-[14px]">${fa || !showDone ? '표시할 수시 업무가 없습니다. 👍' : '등록된 수시 업무가 없습니다.'}</div>`;
+    document.getElementById('tk-list').innerHTML = rows.length ? rows.map(t => { const end = t.status === '완료';
+      const meta = [end ? '✓ ' + U.esc(t.doneBy || '') + ' ' + U.fmtD(t.doneAt) : dday(t.due), U.esc(t.assignee || ''), t.by ? U.esc(t.by) + ' 등록' : ''].filter(Boolean).join(', ');
+      return `<div class="tk-job ${end ? 'done' : ''}">
+        <input type="checkbox" class="tk-chk mt-0.5 w-5 h-5 shrink-0 rounded text-secondary focus:ring-secondary cursor-pointer" data-id="${t.id}" aria-label="${U.esc(t.title)} 끝냄" ${end ? 'checked' : ''}/>
+        <button type="button" class="min-w-0 flex-1 text-left" onclick="Views._taskForm('${t.id}')">
+          <b>${U.esc(t.title)}</b>
+          ${t.detail ? `<span class="block text-[13.5px] whitespace-pre-wrap">${U.esc(t.detail)}</span>` : ''}
+          <span class="block text-on-surface-variant text-[13px] mt-0.5">${meta}</span>
+        </button>
+      </div>`; }).join('')
+      : `<p class="text-on-surface-variant text-[14px] py-4 border-t border-outline-variant">${fa ? '이 담당에게 남은 일이 없습니다.' : '남은 수시 업무가 없습니다.'}</p>`;
 
     document.querySelectorAll('.tk-chk').forEach(c => c.addEventListener('change', async () => {
       const t = (App.db.tasks || []).find(x => x.id === c.dataset.id);
@@ -345,6 +307,30 @@ Views.tasks = function (el) {
   }
   ['tk-assignee', 'tk-showdone'].forEach(id => document.getElementById(id).addEventListener('input', draw));
   draw();
+};
+
+// ── 먼저 챙길 학생 ── 기초 상담과 학생 정보 확인을 한 칸에. 첫 수업 당일에만 상담을 붉은 띠로 크게 띄운다.
+Views._care = function () {
+  const el = document.getElementById('care'); if (!el) return;
+  const md = d => +d.slice(5, 7) + '월 ' + +d.slice(8, 10) + '일 ' + U.dayName(d) + '요일', today = U.today();
+  const next = Object.keys(CONFIG.CLASS_INFO).flatMap(id => App.sessionsOf(id)).filter(s => !s.isVideo).map(s => String(s.date).slice(0, 10)).filter(d => d >= today).sort()[0];
+  const gap = next ? Math.round((new Date(next + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5) : 0;
+  const c = Counsel.next(), w = Watch.find(), band = c && c.first && c.date === today;
+  const KIND = [[/^grade/, '학년'], [/^school/, '학교'], [/^pphone/, '학부모 번호'], [/^phone/, '학생 번호'], [/^same/, '같은 이름'], [/^m/, '직접 올린 것']];
+  const kinds = KIND.map(([re, name]) => [name, w.filter(x => x.items.some(i => re.test(i.key.slice(x.s.id.length + 1)))).length]).filter(x => x[1]);
+  const row = (n, title, text, id) => `<div class="tk-care"><div class="n">${n}<small>명</small></div><div><strong>${title}</strong><span>${text}</span></div><button class="btn btn-ghost !py-1.5 !px-3.5 text-[14px]" id="${id}" aria-label="${title} 명단">명단</button></div>`;
+  el.innerHTML = `${band ? `<section class="cs-card mb-5 flex flex-wrap items-center gap-3"><div class="flex-1 min-w-[200px]"><h2 class="text-[21px] leading-tight">오늘 첫 수업, 기초 상담 ${c.n}명 남음</h2><p class="text-[15px] mt-1">${c.text}</p></div><button class="cs-open" id="care-cs">명단 열기</button></section>` : ''}
+  <section class="card mb-5">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3.5"><h2>먼저 챙길 학생</h2>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-on-surface-variant"><span>${next ? (gap ? `다음 수업 ${md(next)}, ${gap}일 남음` : `오늘 ${md(next)} 수업`) : ''}</span>
+        <button class="underline underline-offset-2 font-semibold py-1" id="care-add">직접 올리기</button></div></div>
+    ${c && !band ? row(c.n, c.first ? '첫 수업 기초 상담' : '아직 안 한 기초 상담', (c.date === next ? '' : md(c.date) + ', ') + c.text, 'care-cs') : ''}
+    ${w.length ? row(w.length, '학생 정보 확인', kinds.map(([k, n]) => `${k} ${n}명`).join(', '), 'care-w') : ''}
+    ${(c && !band) || w.length ? '' : '<p class="px-5 py-4 border-t border-outline-variant text-[14px] text-on-surface-variant">더 확인할 학생이 없습니다.</p>'}
+  </section>`;
+  el.querySelector('#care-cs')?.addEventListener('click', () => Counsel.popup(c.date, true));
+  el.querySelector('#care-w')?.addEventListener('click', () => Watch.popup());
+  el.querySelector('#care-add').addEventListener('click', () => Watch.form());
 };
 
 // ── 폰트 아카이브 탭: 폰트 이름 누르면 그 폰트가 담긴 캡처를 모달로 ──
@@ -366,7 +352,7 @@ Views._fontArchive = function (el, tabBar) {
   const chipHTML = f => `<button class="fa-chip chip border border-outline-variant text-on-surface hover:border-secondary hover:text-secondary !text-[13px] !py-1.5 !px-3 cursor-pointer" data-f="${U.esc(f)}">${U.esc(f)}</button>`;
   const cardHTML = (it, i) => `
     <div class="card overflow-hidden flex flex-col">
-      <button class="fa-shot block bg-black aspect-[9/14] overflow-hidden" data-i="${i}"><img loading="lazy" src="${it.img}" alt="${U.esc(it.fonts.join(', '))} 캡처" class="w-full h-full object-cover object-top"/></button>
+      <button class="fa-shot block bg-surface-container-high aspect-[9/14] overflow-hidden" data-i="${i}"><img loading="lazy" src="${it.img}" alt="${U.esc(it.fonts.join(', '))} 캡처" class="w-full h-full object-cover object-top"/></button>
       <div class="p-3">
         <div class="flex flex-wrap gap-1 mb-1">${it.fonts.map(chipHTML).join('')}</div>
         <p class="text-[12px] text-on-surface-variant leading-snug">${U.esc(it.note)}</p>

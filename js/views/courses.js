@@ -42,6 +42,7 @@ Views.courses = function (el) {
     <button class="btn btn-primary" onclick="Views._courseForm('', '${org}')"><span class="material-symbols-outlined text-[18px]">add</span>강좌 추가</button>
   </div>
   ${App.tabBar(App.ORGS.map(([id, label]) => ({ href: '#courses/' + id, on: id === org, label: `${label} ${App.activeCourses().filter(inOrg(id)).length}` })), '학원')}
+  ${org === 'oreum' ? App.rosterSyncBox() : ''}
   <div class="grid md:grid-cols-2 gap-4 mb-6">${active.length ? active.map(card).join('') : `<p class="text-on-surface-variant text-[14px] py-6">${App.ORGS.find(o => o[0] === org)[1]}에 진행 중인 강좌가 없습니다.</p>`}</div>
   ${window.Issues && org === 'mexx' ? Issues.slot('common', '공통 운영 이슈', '조교 단톡에서 나온 강좌 공통 사항입니다. 강좌별 이슈는 각 강좌를 누르면 맨 위에 있습니다.') : ''}
   ${ended.length ? App.endedBox(ended.length, `<div class="grid md:grid-cols-2 gap-4">${ended.map(card).join('')}</div>`) : ''}`;
@@ -127,6 +128,7 @@ function renderDetail(el, courseId) {
         <h2 class="font-bold text-[16px]">수강생 <span class="text-on-surface-variant font-normal text-[13px]">${students.length}명</span></h2>
         <button class="btn btn-ghost !py-1.5 !px-3 text-[12px]" onclick="Views._enrollForm('${c.id}')"><span class="material-symbols-outlined text-[16px]">person_add</span>등록</button>
       </div>
+      ${App.isSynced(c.id) ? '<p class="text-on-surface-variant text-[12.5px] leading-relaxed mb-2">수강 신청 시트에 맞춰 자동으로 바뀝니다. 반을 옮기거나 뺄 때는 시트에서 고쳐 주세요. 여기서 해제하면 다음 확인 때 다시 들어옵니다.</p>' : ''}
       ${students.length ? students.map(st => {
         const abs = App.db.attendance.filter(a => a.studentId === st.id && a.status === '결석' && App.sessionOf(a.sessionId)?.courseId === c.id).length;
         return `<div class="flex items-center justify-between gap-2 py-2.5 border-b border-outline-variant last:border-0">
@@ -158,7 +160,7 @@ function renderDetail(el, courseId) {
             const wkM = a.label.match(/^\s*(\d[\d\-]*\s*주차)/);
             const wk = wkM ? wkM[1].replace(/\s+/g, '') : (a.w + '주차');
             const rng = a.label.replace(/^\s*\d[\d\-]*\s*주차(에 한 숙제 검사)?\s*[·:\-—]\s*/, '').trim() || a.label;
-            return `<li class="flex gap-2 text-[13px]"><span class="chip border border-secondary/30 text-secondary bg-secondary-fixed/40 !text-[11px] !py-0 whitespace-nowrap">${U.esc(wk)}</span><span class="text-on-surface-variant leading-relaxed">${U.esc(rng)}</span></li>`;
+            return `<li class="flex items-start gap-2 text-[13px]"><span class="chip border border-secondary/30 text-secondary bg-secondary-fixed/40 !text-[11px] !py-0 whitespace-nowrap">${U.esc(wk)}</span><span class="text-on-surface-variant leading-relaxed">${U.esc(rng)}${a.date ? ` <span class="text-[12px] whitespace-nowrap">검사 ${U.esc(a.date)}</span>` : ''}${a.status === 'tentative' ? ' <span class="chip border border-outline-variant !text-[11px] !py-0 whitespace-nowrap">준비 중</span>' : ''}</span></li>`;
           }).join('')}</ul>`
         : '<p class="text-on-surface-variant text-[13px] py-1">과제 시스템에 등록된 과제가 없습니다.</p>';
     }).catch(() => { const box = document.getElementById('hw-assign-list'); if (box) box.innerHTML = '<p class="text-red-400 text-[13px]">과제를 불러오지 못했습니다.</p>'; });

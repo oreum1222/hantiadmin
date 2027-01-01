@@ -34,7 +34,7 @@ Views.home = function (el) {
   <!-- 복습시험 대시보드 바로가기 -->
   <a href="https://oreum1222.github.io/oreum-study/dashboard.html" target="_blank" rel="noopener" class="card p-5 mb-6 flex items-center justify-between gap-4 row-click no-underline">
     <div class="flex items-center gap-4 min-w-0">
-      <div class="w-11 h-11 rounded-xl bg-secondary/15 text-secondary flex items-center justify-center shrink-0"><span class="material-symbols-outlined">quiz</span></div>
+      <div class="w-11 h-11 rounded-xl bg-secondary-fixed/60 text-secondary flex items-center justify-center shrink-0"><span class="material-symbols-outlined">quiz</span></div>
       <div class="min-w-0">
         <div class="font-bold text-[15px]">복습시험 결과 대시보드</div>
         <div class="text-on-surface-variant text-[13px] mt-0.5">반별·주차별 응시 현황과 성적을 확인하고, 고1 종합반 결과 문자를 발송합니다.</div>

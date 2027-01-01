@@ -75,8 +75,11 @@ window.Push = (function () {
   }
 
   // ── UI 카드 ──
-  function cardHTML() {
-    return `<div id="push-card" class="card p-4 mb-6"></div>`;
+  // 조교 확인의 '알림 설정' 단추로 여는 창: 이 기기의 푸시 알림과 알림 루틴
+  function settings() {
+    App.modal(`<div class="flex items-center justify-between gap-3 mb-4"><h3 class="text-xl font-extrabold">알림 설정</h3><button class="btn btn-ghost !py-1.5 !px-3 text-[14px]" onclick="App.closeModal()">닫기</button></div>
+      <div id="push-card" class="py-4 border-t border-outline-variant"></div><div id="push-routines" class="pt-4 border-t border-outline-variant"></div>`);
+    drawCard(); drawRoutines();
   }
   async function drawCard() {
     const el = document.getElementById('push-card'); if (!el) return;
@@ -143,7 +146,7 @@ window.Push = (function () {
       </div>
       <div class="flex gap-2 justify-end">
         ${existing ? `<button id="rt-del" class="btn border border-red-400/40 text-red-400 mr-auto">삭제</button>` : ''}
-        <button class="btn border border-outline-variant" onclick="App.closeModal()">취소</button>
+        <button class="btn btn-ghost" onclick="Push.settings()">취소</button>
         <button id="rt-save" class="btn btn-primary">저장</button>
       </div>`);
     const days = new Set(r.days);
@@ -158,11 +161,11 @@ window.Push = (function () {
       const obj = { id: r.id, label, body: document.getElementById('rt-body').value.trim(),
         time: document.getElementById('rt-time').value || '08:00', days: [...days].sort(), enabled: r.enabled !== false, lastFired: r.lastFired || '' };
       const list = loadRoutines().filter(x => x.id !== r.id); list.push(obj);
-      if (await saveRoutines(list)) { App.closeModal(); drawRoutines(); }
+      if (await saveRoutines(list)) settings();
     });
     if (existing) document.getElementById('rt-del').addEventListener('click', async () => {
       const list = loadRoutines().filter(x => x.id !== r.id);
-      if (await saveRoutines(list)) { App.closeModal(); drawRoutines(); }
+      if (await saveRoutines(list)) settings();
     });
   }
 
@@ -186,14 +189,14 @@ window.Push = (function () {
         </div>
         <span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
       </div>`;
-    }).join('') : `<div class="text-on-surface-variant text-[13px] py-3 text-center">등록된 루틴이 없습니다. 아래 <b>루틴 추가</b>로 만드세요.</div>`;
-    el.innerHTML = `<div class="card p-4 mb-6">
+    }).join('') : `<div class="text-on-surface-variant text-[13px] py-3 text-center">등록된 루틴이 없습니다. <b>루틴 추가</b>로 만드세요.</div>`;
+    el.innerHTML = `
       <div class="flex items-center justify-between mb-1.5">
         <h2 class="font-bold text-[15px] flex items-center gap-2"><span class="material-symbols-outlined text-[20px] text-secondary">alarm</span>알림 루틴</h2>
         <button id="rt-add" class="btn btn-primary !py-1.5 !px-3 text-[13px]"><span class="material-symbols-outlined text-[17px]">add</span>루틴 추가</button>
       </div>
       <p class="text-on-surface-variant text-[11.5px] mb-2">지정한 시각·요일에 이 기기로 알림이 옵니다. <b>발송 PC가 켜져 있어야</b> 전송됩니다.</p>
-      ${rows}</div>`;
+      ${rows}`;
     document.getElementById('rt-add').addEventListener('click', () => routineForm());
     el.querySelectorAll('.rt-toggle').forEach(b => b.addEventListener('click', () => toggleRoutine(b.dataset.id)));
     el.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
@@ -201,5 +204,5 @@ window.Push = (function () {
     }));
   }
 
-  return { supported, subscribe, unsubscribe, isSubscribed, loadSubs, cardHTML, drawCard, drawRoutines };
+  return { supported, subscribe, unsubscribe, isSubscribed, loadSubs, settings };
 })();
