@@ -22,14 +22,22 @@ Views.attendance = function (el) {
   // 후발 등록: 이 회차 날짜가 학생의 수강 시작일보다 앞이면 '수강 전'
   const isNotYet = st => { const s0 = App.enrollStart(st.id); return !!(session && s0 && (session.date || '') < s0); };
   // 편집 버퍼 (저장 전 로컬 상태) — 수강 전 학생은 제외
+  const statuses = HubYear.cur ? CONFIG.ATT_STATUSES_2026 : CONFIG.ATT_STATUSES;
   const buf = {};
   roster.forEach(st => { if (isNotYet(st)) return; buf[st.id] = { status: existing[st.id]?.status || '', memo: existing[st.id]?.memo || '' }; });
+
+  // 저장된 보강 상태를 단추 아래에 한 줄로 보여 준다
+  const mkLine = sid => {
+    const m = session && !HubYear.cur && App.mkOf(session.id, sid); if (!m) return '';
+    return `<button type="button" class="at-mk" onclick="location.hash='#makeup'">보강 상태 <b>${U.esc(U.mkLabel(m.status))}</b></button>`;
+  };
 
   el.innerHTML = `
   <div class="mb-6">
     <h1 class="text-2xl font-extrabold tracking-tight">출결 체크</h1>
-    <p class="text-on-surface-variant text-[14px] mt-1">강좌와 회차를 선택하고 상태를 탭하세요. 결석은 보강이 자동 생성됩니다.</p>
+    <p class="text-on-surface-variant text-[14px] mt-1">강좌와 회차를 고르고 학생마다 하나씩 누르세요. 온라인과 결석은 보강 메뉴로 자동으로 넘어갑니다.</p>
   </div>
+  ${HubYear.cur ? '' : `<dl class="at-help">${CONFIG.ATT_HELP.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`}
 
   <div class="card p-4 mb-4 flex flex-wrap gap-3 items-center">
     <select id="at-course" class="fld !w-auto min-w-[220px]">
@@ -73,10 +81,10 @@ Views.attendance = function (el) {
         </div>
         ${nY
           ? `<div class="md:col-span-2 text-[13px] text-on-surface-variant flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px]">schedule</span><b>${App.startSessionNo(courseId, st.id) || ''}회차부터 수강</b> <span class="text-[12px]">· 이 회차는 수강 전</span></div>`
-          : `<div class="flex gap-1.5">
-          ${CONFIG.ATT_STATUSES.map(s => `<button class="att-btn" data-status="${s}">${s}</button>`).join('')}
-        </div>
-        <input class="fld !py-1.5 text-[13px] at-memo" placeholder="메모" value="${U.esc(buf[st.id].memo)}"/>`}
+          : `<div><div class="flex gap-1.5">
+          ${statuses.map(s => `<button class="att-btn" data-status="${s}">${s}</button>`).join('')}
+        </div>${mkLine(st.id)}</div>
+        <input class="fld !py-1.5 text-[13px] at-memo" placeholder="메모 (빠진 이유)" value="${U.esc(buf[st.id].memo)}"/>`}
       </div>`; }).join('')}
     </div>
     <div class="px-5 py-4 border-t border-outline-variant flex items-center justify-between gap-3 bg-surface-container-low/50">
@@ -103,7 +111,7 @@ Views.attendance = function (el) {
   function paintSummary() {
     const vals = Object.values(buf);
     const cnt = s => vals.filter(v => v.status === s).length;
-    const parts = CONFIG.ATT_STATUSES.map(s => cnt(s) ? `${s} ${cnt(s)}` : '').filter(Boolean);
+    const parts = statuses.map(s => cnt(s) ? `${s} ${cnt(s)}` : '').filter(Boolean);
     const unchecked = vals.filter(v => !v.status).length;
     document.getElementById('at-summary').textContent =
       (parts.length ? parts.join(' · ') : '체크된 학생 없음') + (unchecked ? ` · 미체크 ${unchecked}` : '');
@@ -135,12 +143,16 @@ Views.attendance = function (el) {
   document.getElementById('at-save').addEventListener('click', async () => {
     const btn = document.getElementById('at-save');
     btn.disabled = true; btn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>저장 중…';
-    const records = Object.entries(buf).map(([studentId, v]) => ({ studentId, status: v.status, memo: v.memo.trim() }));
-    const ok = await App.act('setAttendance', { sessionId: session.id, courseId, by: document.getElementById('at-by').value, records }, '출결을 저장했습니다.');
+    // 바뀐 학생만 보낸다: 그사이 다른 조교가 고친 출결과 보강을 덮어쓰지 않게
+    const records = Object.entries(buf).map(([studentId, v]) => ({ studentId, status: v.status, memo: v.memo.trim() })).filter(r => {
+      const old = existing[r.studentId];
+      return r.status !== (old?.status || '') || (r.status && r.memo !== (old?.memo || '')) || (['온라인', '결석'].includes(r.status) && !App.mkOf(session.id, r.studentId));
+    });
+    const ok = !records.length ? (App.toast('바뀐 출결이 없습니다.'), false) : await App.act('setAttendance', { sessionId: session.id, courseId, by: document.getElementById('at-by').value, records }, '출결을 저장했습니다.');
     btn.disabled = false; btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">save</span>저장';
     if (ok) {
-      const nAbs = records.filter(r => r.status === '결석').length;
-      if (nAbs) App.toast(`결석 ${nAbs}명의 보강 항목이 준비되었습니다.`, 'ok');
+      const n = s => records.filter(r => r.status === s).length, sent = ['온라인', '결석'].filter(n).map(s => `${s} ${n(s)}명`);
+      if (sent.length) App.toast(sent.join(', ') + '은 보강 메뉴에서 이어서 챙겨 주세요.', 'ok');
       App.refresh();
     }
   });

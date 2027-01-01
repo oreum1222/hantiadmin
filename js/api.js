@@ -102,6 +102,7 @@ window.Api = (function () {
         const now = new Date().toISOString();
         p.records.forEach(r => {
           const i = db.attendance.findIndex(a => a.sessionId === p.sessionId && a.studentId === r.studentId);
+          const was = i >= 0 ? db.attendance[i].status : '';
           if (!r.status) { // 상태 해제 → 기록 삭제
             if (i >= 0) db.attendance.splice(i, 1);
           } else if (i >= 0) {
@@ -109,13 +110,14 @@ window.Api = (function () {
           } else {
             db.attendance.push({ id: 'a-' + uid(), sessionId: p.sessionId, studentId: r.studentId, status: r.status, memo: r.memo || '', by: p.by, ts: now });
           }
-          // 보강 자동 연동: 결석 → 생성, 결석 아님 → '필요' 상태인 자동 보강 제거
+          // 출결 하나로 보강까지 정한다: 결석 = 보강 미정(필요), 온라인 = 영상 보강(신청됨 → 영상전달 → 완료), 그 밖은 보강 없음
           const mi = db.makeups.findIndex(m => m.sessionId === p.sessionId && m.studentId === r.studentId);
-          if (r.status === '결석') {
-            if (mi < 0) db.makeups.push({ id: 'm-' + uid(), studentId: r.studentId, sessionId: p.sessionId, courseId: p.courseId, status: '필요', method: '', memo: r.memo || '', by: p.by, ts: now, doneAt: '' });
-          } else if (mi >= 0 && db.makeups[mi].status === '필요') {
-            db.makeups.splice(mi, 1);
-          }
+          const online = r.status === '온라인';
+          if (online || r.status === '결석') {
+            const plan = { status: online ? '신청됨' : '필요', method: online ? '온라인' : '', doneAt: '', by: p.by };
+            if (mi < 0) db.makeups.push({ id: 'm-' + uid(), studentId: r.studentId, sessionId: p.sessionId, courseId: p.courseId, memo: r.memo || '', ts: now, ...plan });
+            else if (was !== r.status && online !== (db.makeups[mi].method === '온라인')) Object.assign(db.makeups[mi], plan);
+          } else if (mi >= 0) db.makeups.splice(mi, 1);
         });
         return true;
       }
@@ -123,6 +125,10 @@ window.Api = (function () {
         const m = db.makeups.find(x => x.id === p.id);
         if (m) {
           Object.assign(m, p);
+          if (p.method !== undefined) { // 보강 방식을 바꾸면 출결도 맞춘다
+            const at = db.attendance.find(a => a.sessionId === m.sessionId && a.studentId === m.studentId);
+            if (at && ['결석', '온라인'].includes(at.status)) at.status = p.method === '온라인' ? '온라인' : '결석';
+          }
           if (p.status === '완료' && !m.doneAt) m.doneAt = new Date().toISOString().slice(0, 10);
           if (p.status && p.status !== '완료') m.doneAt = '';
         }

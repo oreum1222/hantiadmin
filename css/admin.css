@@ -197,3 +197,12 @@ input.fld[type]{border-radius:7px;background-color:rgb(var(--c-surface-container
 /* 어두운 화면의 체크 칸: 빈 칸은 비어 보이게, 체크한 칸은 파랗게 */
 html.dark #view input[type=checkbox],html.dark #modal-root input[type=checkbox]{background-color:transparent;border-color:rgb(var(--c-outline));}
 html.dark #view input[type=checkbox]:checked,html.dark #modal-root input[type=checkbox]:checked{background-color:#3A689C;border-color:#6F9BCB;}
+
+/* 출결 단추 뜻과 보강 상태 */
+.at-help{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.4rem 1.5rem;margin:-.5rem 0 1.1rem;font-size:13.5px;line-height:1.5;}
+.at-help div{display:flex;gap:.6rem;}
+.at-help dt{flex:none;font-weight:700;color:rgb(var(--c-on-surface));}
+.at-help dd{margin:0;color:rgb(var(--c-on-surface-variant));}
+.at-mk{margin-top:.4rem;font-size:13px;color:rgb(var(--c-on-surface-variant));text-align:left;}
+.at-mk b{color:rgb(var(--c-on-surface));}
+.at-mk:hover{text-decoration:underline;}

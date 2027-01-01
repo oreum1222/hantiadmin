@@ -51,7 +51,7 @@ Views.students = function (el) {
       </button>
       ${open ? `<div class="border-t border-outline-variant overflow-x-auto">
         ${list.length ? `<table class="tbl min-w-[560px]">
-          <thead><tr><th>이름</th><th>학교 · 학년</th><th class="w-16">결석</th><th class="w-20">미완 보강</th><th class="w-16">상태</th></tr></thead>
+          <thead><tr><th>이름</th><th>학교 · 학년</th><th class="w-16">결석</th><th class="w-20">남은 보강</th><th class="w-16">상태</th></tr></thead>
           <tbody>${list.map(rowHTML).join('')}</tbody>
         </table>` : '<p class="text-on-surface-variant text-[13px] px-5 py-4">이 반에 해당하는 학생이 없습니다.</p>'}
       </div>` : ''}
@@ -143,7 +143,7 @@ function renderStudent(el, studentId) {
       ${mks.length ? mks.map(m => {
         const ss = App.sessionOf(m.sessionId), c = App.courseOf(m.courseId);
         return `<div class="flex items-center justify-between gap-2 py-2.5 border-b border-outline-variant last:border-0">
-          <div class="text-[13px]"><b>${U.esc(c?.grade || '')} ${ss ? ss.no + '회차' : ''}</b> <span class="text-on-surface-variant">${ss ? U.fmtD(ss.date) : ''}${m.method ? ' · ' + U.esc(m.method) : ''}</span></div>
+          <div class="text-[13px]"><b>${U.esc(c?.grade || '')} ${ss ? ss.no + '회차' : ''}</b> <span class="text-on-surface-variant">${ss ? U.fmtD(ss.date) : ''}${m.method ? ' · ' + U.esc(m.method) : ''}${m.doneAt ? ' · ' + U.fmtD(m.doneAt) + ' 들음' : ''}</span></div>
           ${U.mkChip(m.status)}
         </div>`;
       }).join('') : '<p class="text-on-surface-variant text-[13px] py-3">보강 이력이 없습니다.</p>'}

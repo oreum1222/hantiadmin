@@ -11,9 +11,10 @@ window.U = {
     const map = { '출석': 'text-secondary bg-secondary-fixed/60 border-secondary/25', '지각': 'text-yellow-500 bg-yellow-500/10 border-yellow-500/30', '결석': 'text-red-400 bg-red-400/10 border-red-400/30', '보강': 'text-cyan-400 bg-cyan-400/10 border-cyan-400/30', '사유': 'text-blue-400 bg-blue-400/10 border-blue-400/30', '온라인': 'text-purple-400 bg-purple-400/10 border-purple-400/30' };
     return `<span class="chip border ${map[status] || 'text-on-surface-variant border-outline-variant'}">${U.esc(status)}</span>`;
   },
+  mkLabel(status) { return HubYear.cur ? status : CONFIG.MAKEUP_LABEL[status] || status; },
   mkChip(status) {
     const map = { '필요': 'text-red-400 bg-red-400/10 border-red-400/30', '신청됨': 'text-yellow-500 bg-yellow-500/10 border-yellow-500/30', '영상전달': 'text-blue-400 bg-blue-400/10 border-blue-400/30', '완료': 'text-secondary bg-secondary-fixed/60 border-secondary/25', '신청 안 함': 'text-on-surface-variant bg-surface-container-low border-outline-variant' };
-    return `<span class="chip border ${map[status] || ''}">${U.esc(status)}</span>`;
+    return `<span class="chip border ${map[status] || ''}">${U.esc(U.mkLabel(status))}</span>`;
   },
 };
 
@@ -35,9 +36,17 @@ window.App = {
   },
   coursesOf(studentId) { return App.db.enrollments.filter(e => e.studentId === studentId).map(e => App.courseOf(e.courseId)).filter(Boolean); },
   attOf(sessionId) { return App.db.attendance.filter(a => a.sessionId === sessionId); },
-  // 회차 출결 요약: 출석(보강 처리=출석 인정 포함) / 총원(기록된 인원). issue = 미연락(보강 미처리) 결석만.
+  mkOf(sessionId, studentId) { return App.db.makeups.find(m => m.sessionId === sessionId && m.studentId === studentId); },
+  // 이 회차를 실제로 들었나: 출석, 지각, 그리고 보강까지 마친 온라인과 결석
+  heard(r) { return ['출석', '지각'].includes(r.status) || App.mkOf(r.sessionId, r.studentId)?.status === '완료'; },
+  // 회차 출결 요약: present = 들은 학생 / total = 기록된 인원 / issue = 보강이 남은 학생('보강 안 함'으로 닫은 학생은 뺌)
   attSummary(sessionId) {
     const recs = App.attOf(sessionId);
+    if (!HubYear.cur) {
+      const left = recs.filter(r => !App.heard(r));
+      return { present: recs.length - left.length, total: recs.length, issue: left.filter(r => App.mkOf(r.sessionId, r.studentId)?.status !== CONFIG.MAKEUP_SKIP).length };
+    }
+    // 2026 보관: 그때 기준 그대로
     const mk = {}; App.db.makeups.forEach(m => { if (m.sessionId === sessionId) mk[m.studentId] = m; });
     let present = 0;
     recs.forEach(r => {
@@ -55,12 +64,12 @@ window.App = {
     return first ? first.no : null;
   },
 
-  // 강좌 출석률 (기록이 있는 회차 기준, 출석+지각+온라인 = 출석 인정)
+  // 강좌 출석률 (기록이 있는 회차 기준, 실제로 들은 회차의 비율. 2026 보관은 그때 기준)
   attRate(courseId) {
     const sids = App.sessionsOf(courseId).map(s => s.id);
     const recs = App.db.attendance.filter(a => sids.includes(a.sessionId));
     if (!recs.length) return null;
-    const ok = recs.filter(r => ['출석', '지각', '온라인', '보강'].includes(r.status)).length;
+    const ok = recs.filter(r => HubYear.cur ? ['출석', '지각', '온라인', '보강'].includes(r.status) : App.heard(r)).length;
     return Math.round(ok / recs.length * 100);
   },
 

@@ -7,7 +7,7 @@ Views.home = function (el) {
   const todaySessions = App.db.sessions.filter(s => s.date === today)
     .map(s => ({ s, c: App.courseOf(s.courseId) })).filter(x => x.c);
 
-  // 미처리 보강
+  // 남은 보강
   const pendingMk = App.db.makeups.filter(m => !CONFIG.MAKEUP_CLOSED.includes(m.status));
 
   // 최근 7일 결석
@@ -27,7 +27,7 @@ Views.home = function (el) {
     </div>
     <div class="flex gap-2">
       <button class="btn btn-ghost" onclick="App.navigate('attendance')"><span class="material-symbols-outlined text-[18px]">fact_check</span>출결 체크</button>
-      <button class="btn btn-primary" onclick="App.navigate('makeup')"><span class="material-symbols-outlined text-[18px]">event_repeat</span>보강 처리${pendingMk.length ? ` (${pendingMk.length})` : ''}</button>
+      <button class="btn btn-primary" onclick="App.navigate('makeup')"><span class="material-symbols-outlined text-[18px]">event_repeat</span>남은 보강${pendingMk.length ? ` (${pendingMk.length})` : ''}</button>
     </div>
   </div>
 
@@ -46,7 +46,7 @@ Views.home = function (el) {
   <!-- 요약 스탯 -->
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
     ${statCard('school', '오늘 수업', todaySessions.length + '개', todaySessions.length ? todaySessions.map(x => x.c.grade).join(' · ') : '수업 없는 날')}
-    ${statCard('event_repeat', '미처리 보강', pendingMk.length + '건', pendingMk.length ? '처리 필요' : '모두 완료')}
+    ${statCard('event_repeat', '남은 보강', pendingMk.length + '건', pendingMk.length ? '아직 듣지 않음' : '모두 끝남')}
     ${statCard('person_off', '최근 7일 결석', recentAbsent.length + '명', '')}
     ${statCard('groups', '재원생', App.db.students.filter(s => s.status === '재원').length + '명', '전체 ' + App.db.students.length + '명')}
   </div>
@@ -66,9 +66,9 @@ Views.home = function (el) {
       : `<p class="text-on-surface-variant text-[13px] py-4">오늘은 예정된 수업이 없습니다.</p>`}
     </section>
 
-    <!-- 미처리 보강 -->
+    <!-- 남은 보강 -->
     <section class="card p-5">
-      <h2 class="font-bold text-[16px] mb-3 flex items-center gap-2"><span class="material-symbols-outlined text-secondary text-[20px]">event_repeat</span>미처리 보강</h2>
+      <h2 class="font-bold text-[16px] mb-3 flex items-center gap-2"><span class="material-symbols-outlined text-secondary text-[20px]">event_repeat</span>남은 보강</h2>
       ${pendingMk.length ? pendingMk.slice(0, 6).map(m => {
         const st = App.studentOf(m.studentId), s = App.sessionOf(m.sessionId), c = App.courseOf(m.courseId);
         return `<div class="flex items-center justify-between gap-3 py-2.5 border-b border-outline-variant last:border-0 row-click" onclick="App.navigate('makeup')">
@@ -79,7 +79,7 @@ Views.home = function (el) {
           ${U.mkChip(m.status)}
         </div>`;
       }).join('') + (pendingMk.length > 6 ? `<p class="text-on-surface-variant text-[12px] mt-2 text-right">외 ${pendingMk.length - 6}건 — 보강 메뉴에서 확인</p>` : '')
-      : `<p class="text-on-surface-variant text-[13px] py-4">미처리 보강이 없습니다. 👍</p>`}
+      : `<p class="text-on-surface-variant text-[13px] py-4">남은 보강이 없습니다.</p>`}
     </section>
 
     <!-- 최근 결석 -->
