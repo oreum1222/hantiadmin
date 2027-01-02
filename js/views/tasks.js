@@ -18,7 +18,7 @@ Views.tasks = function (el) {
     { id: id + '-after', phase: 2, when: t.after, task: '마무리', subs: ['남겨서 질문 받기', '출석부 완결하고 사진을 단톡에 올리기 (날짜와 반 이름 함께)'], done: '출석부에 빈칸이 없고 사진을 단톡에 올림' },
   ];
   // [오름] 반. 「현장 조교 교육 자료」의 ‘오름 국어’ 부분과 첫 수업 안내서를 따른다. h(분) = 수업 시작에서 그만큼 지난 시각
-  // exam이 붙은 항목은 모의고사를 보는 주에만 나온다. 날짜는 고3 연간 계획의 실전 모의고사 날(노트 27)이고, 화면에서 그 주만 바꿀 수 있다.
+  // exam이 붙은 항목은 모의고사를 보는 주에만 체크한다(안 보는 주에는 흐리게). 날짜는 고3 연간 계획의 실전 모의고사 날(노트 27)이고, 화면에서 그 주만 바꿀 수 있다.
   // 세 반이 같은 틀을 쓴다. o = { note 준비 안내, paper 부수를 셀 것, give 나눠 줄 숙제, check 검사할 숙제, other 바꿔 올 수 있는 반, hand 토요반에 넘기기, from 인수인계해 주는 반(토요일), print 금, 토 자료 인쇄(목요일), printed 목요일에 뽑아 둔 자료가 있음(금요일) }
   const oreum = (id, h, o) => [
     ...(o.from ? [{ id: id + '-take', phase: 0, when: h(-60) + ' 도착하면', task: `${o.from} 조교에게 인수인계 받기`, note: '단톡에 남긴 부수, 자료 위치, 못 끝낸 일부터 보기',
@@ -26,7 +26,7 @@ Views.tasks = function (el) {
     { id: id + '-prep', phase: 0, when: h(-60) + '부터', task: '자료 준비', note: o.note,
       subs: [`수업 자료와 ${o.paper} 부수 확인`, '교재를 안 가져올 학생 몫 몇 부 더 뽑기'], done: '부족한 부수를 인쇄까지 함' },
     { id: id + '-seat', exam: true, phase: 0, when: h(-10) + ' 전', task: '시험지와 좌석별 OMR 깔기, 시계 확인', note: '옆 강의실에 수업이 있으면 시험 끝나는 시각을 미리 알리기', done: '자리마다 놓여 있고 시계가 맞음' },
-    { id: id + '-exam', exam: true, phase: 1, when: h(0), task: '모의고사 감독', subs: ['정확한 시작 시각을 단톡에 적기', '남은 시간 알리기, 조는 학생 깨우기', '끝나기 5분 전에 가경쌤께 알려 드리기', 'OMR만 적어서 내게 하고 걷기 (바로 채점하지 않기)'], done: '걷은 OMR 장수와 시험 본 인원이 같음' },
+    { id: id + '-exam', exam: true, phase: 1, when: h(0), task: '모의고사 감독', subs: ['정확한 시작 시각을 단톡에 적기', '남은 시간 알리기, 조는 학생 깨우기', '끝나기 5분 전에 가경쌤께 알려 드리기', 'OMR 걷기'], done: '걷은 OMR 장수와 시험 본 인원이 같음' },
     { id: id + '-break', phase: 1, when: '쉬는 시간', task: '현장 숙제 검사와 챙기기', subs: [`현장 숙제 검사 한 번 하기 (${o.check})`, '지난 결석생 자료 수령 여부 확인', '지난 결석생 온라인 보강 수강 여부 확인'] },
     { id: id + '-online', phase: 1, when: '수업 중', task: '온라인 숙제 확인', subs: ['온라인 숙제 미제출자 명단 만들기', '미제출자가 집에 가기 전에 입력하게 하기'], done: '미제출자마다 이유와 처리 결과를 적음' },
     { id: id + '-out', phase: 2, when: h(180) + ' 수업 끝나고', task: `나가는 학생에게 ${o.give} 나눠 주기`, done: '빈손으로 나간 학생이 없음' },
@@ -134,8 +134,9 @@ Views.tasks = function (el) {
   });
   // 이번 주에 모의고사를 보는가: 계획의 날짜가 기본이고, 화면에서 바꾸면 그 주만 바뀐다
   const examOn = (b, chk) => { const c = chk[b.id + '-examweek']; return c ? c.on : b.exams.includes(b.st.date); };
-  const itemsOf = (b, chk) => b.exams && !examOn(b, chk) ? b.items.filter(r => !r.exam) : b.items;
-  const leavesOf = (b, chk) => itemsOf(b, chk).flatMap(leafIds);
+  // 모의고사 항목은 안 보는 주에도 흐리게 보여 주되, 체크를 막고 끝낸 수에서 뺀다
+  const skipped = (b, r, chk) => !!(r.exam && b.exams && !examOn(b, chk));
+  const leavesOf = (b, chk) => b.items.filter(r => !skipped(b, r, chk)).flatMap(leafIds);
   const classes = boards.filter(b => !b.term), asked = location.hash.split('/')[1];
   const board = classes.find(b => b.id === asked), tab = board || asked === 'fonts' ? asked : 'work';
   // 위 탭은 학원으로 묶고, 그 안에서 수업을 고른다. 묶음을 누르면 오늘이거나 가장 가까운 수업이 열린다
@@ -219,23 +220,23 @@ Views.tasks = function (el) {
     const doneN = ids => ids.filter(id => chk[id]).length;
     const by = c => c ? `<div class="text-on-surface-variant text-[11.5px] mt-0.5">✓ ${U.esc(c.by)} ${U.esc(c.at)}</div>` : '';
     const box = (id, on) => `<input type="checkbox" class="rt-chk mt-0.5 w-5 h-5 shrink-0 rounded text-secondary focus:ring-secondary ${on ? 'cursor-pointer' : 'opacity-40'}" data-id="${id}" ${chk[id] ? 'checked' : ''} ${on ? '' : 'disabled'}/>`;
-    const itemHTML = (r, on) => {
+    const itemHTML = (r, on, skip) => {
       const ids = leafIds(r), n = doneN(ids), full = n === ids.length;
       const text = `
-        <div class="text-secondary font-bold text-[12.5px] tabular-nums">${r.when}</div>
+        <div class="text-secondary font-bold text-[12.5px] tabular-nums">${r.when}${r.exam ? ` <span class="chip border border-secondary/30 bg-secondary-fixed/60 text-secondary ml-1">${skip ? '이번 주는 안 봄' : '모의고사 보는 날만'}</span>` : ''}</div>
         <div class="font-semibold text-[14px] leading-snug ${full ? 'line-through opacity-55' : ''}">${U.esc(r.task)}</div>
         ${r.note ? `<div class="text-on-surface-variant text-[12.5px] leading-snug mt-0.5">${U.esc(r.note)}</div>` : ''}`;
       const goal = r.done ? `<div class="text-on-surface-variant text-[12.5px] leading-snug mt-1.5"><b>끝난 기준</b> ${U.esc(r.done)}</div>` : '';
-      return `<div class="py-3 border-b border-outline-variant last:border-0">${r.subs ? `${text}
+      return `<div class="py-3 border-b border-outline-variant last:border-0 ${skip ? 'opacity-50' : ''}">${r.subs ? `${text}
         <div class="mt-1.5">${r.subs.map((x, i) => { const c = chk[ids[i]]; return `<label class="flex items-start gap-2.5 py-1.5 ${on ? 'cursor-pointer' : ''}">${box(ids[i], on)}
           <div class="min-w-0 flex-1 ${c ? 'opacity-55' : ''}"><div class="text-[13.5px] leading-snug ${c ? 'line-through' : ''}">${U.esc(x)}</div>${by(c)}</div></label>`; }).join('')}</div>${goal}`
         : `<label class="flex items-start gap-2.5 ${on ? 'cursor-pointer' : ''}">${box(r.id, on)}<div class="min-w-0 flex-1">${text}${goal}${by(chk[r.id])}</div></label>`}</div>`;
     };
     const boardHTML = b => {
-      const used = PHASES.map(([ph, ic], i) => [i === 2 && b.last ? b.last : ph, ic, itemsOf(b, chk).filter(r => r.phase === i)]).filter(x => x[2].length);
+      const used = PHASES.map(([ph, ic], i) => [i === 2 && b.last ? b.last : ph, ic, b.items.filter(r => r.phase === i)]).filter(x => x[2].length);
       return `<div class="grid md:grid-cols-3 gap-4">${used.map(([ph, ic, items]) => `<div>
           <div class="flex items-center gap-1.5 text-[13px] font-bold mb-2"><span class="material-symbols-outlined text-secondary text-[18px]">${ic}</span>${ph}</div>
-          <div class="rounded-lg bg-surface-container-low/50 px-3.5">${items.map(r => itemHTML(r, b.st.on)).join('')}</div>
+          <div class="rounded-lg bg-surface-container-low/50 px-3.5">${items.map(r => { const skip = skipped(b, r, chk); return itemHTML(r, b.st.on && !skip, skip); }).join('')}</div>
         </div>`).join('')}</div>`;
     };
     const b = board || boards.find(x => x.term), leaves = leavesOf(b, chk), done = doneN(leaves), total = leaves.length, exam = b.exams && examOn(b, chk);
@@ -247,18 +248,20 @@ Views.tasks = function (el) {
       <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div><h2 class="font-bold text-[18px]">${b.name} <span class="font-semibold text-[14px] tabular-nums ml-1">${b.time}</span></h2>
           ${b.staff ? `<p class="text-[14px] mt-1"><span class="${b.st.on ? 'text-secondary font-semibold' : 'text-on-surface-variant'} mr-3">${b.st.text}</span><span class="text-on-surface-variant">담당</span> <b>${App.classStaff(b, b.st.date).join(', ') || '아직 안 정함'}</b></p>` : ''}
-          ${b.exams ? `<p class="text-[14px] mt-1"><b>${exam ? '모의고사 보는 주' : '모의고사 없는 주'}</b>${b.st.on ? ` <button class="underline underline-offset-2 text-on-surface-variant ml-2 py-1" id="rt-exam">${exam ? '이번 주는 안 봄' : '이번 주에 봄'}</button>` : ''}</p>` : ''}</div>
+          ${b.exams ? `<div class="flex items-center gap-2 mt-2 text-[14px]" role="group" aria-label="이번 주 모의고사"><b class="mr-1">이번 주 모의고사</b>${[[true, '봄'], [false, '안 봄']].map(([v, t]) =>
+            `<button type="button" class="rt-exam btn ${v === exam ? 'btn-primary' : 'btn-ghost'} !py-1 !px-3.5 text-[13.5px]" data-on="${v ? 1 : ''}" aria-pressed="${v === exam}" ${b.st.on ? '' : 'disabled'}>${t}</button>`).join('')}</div>` : ''}</div>
         <span class="chip border ${total && done === total ? 'text-secondary border-secondary/30 bg-secondary-fixed/50' : 'text-on-surface-variant border-outline-variant'}">${done}/${total} 완료</span>
       </div>
       <div class="h-1.5 rounded-full bg-surface-container-low overflow-hidden mb-4"><div class="h-full rounded-full bg-secondary transition-all" style="width:${total ? done / total * 100 : 0}%"></div></div>
       ${boardHTML(b)}
       <p class="text-on-surface-variant text-[12px] mt-3">일을 <b>끝낸 뒤에</b> 체크합니다. 체크는 모든 조교가 함께 쓰고, 매주 <b>일요일 22시</b>에 새로 시작됩니다.</p>
     </section>`;
-    document.getElementById('rt-exam')?.addEventListener('click', async e => {
-      const state = loadRoutine(); e.target.disabled = true;
-      state.checks[b.id + '-examweek'] = { on: !exam, by: document.getElementById('tk-worker').value, at: U.today().slice(5) };
-      if (await saveRoutine(state)) drawRoutine(); else e.target.disabled = false;
-    });
+    document.querySelectorAll('.rt-exam').forEach(x => x.addEventListener('click', async () => {
+      const want = !!x.dataset.on; if (want === exam) return;
+      const state = loadRoutine(); x.disabled = true;
+      state.checks[b.id + '-examweek'] = { on: want, by: document.getElementById('tk-worker').value, at: U.today().slice(5) };
+      if (await saveRoutine(state)) drawRoutine(); else x.disabled = false;
+    }));
     document.querySelectorAll('.rt-chk').forEach(c => c.addEventListener('change', async () => {
       const state = loadRoutine(); const me = document.getElementById('tk-worker').value;
       if (c.checked) state.checks[c.dataset.id] = { by: me, at: U.today().slice(5) }; else delete state.checks[c.dataset.id];
