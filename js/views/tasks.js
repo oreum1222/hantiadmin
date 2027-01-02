@@ -19,7 +19,7 @@ Views.tasks = function (el) {
   ];
   // [오름] 반. 「현장 조교 교육 자료」의 ‘오름 국어’ 부분과 첫 수업 안내서를 따른다. h(분) = 수업 시작에서 그만큼 지난 시각
   // exam이 붙은 항목은 모의고사를 보는 주에만 체크한다(안 보는 주에는 흐리게). 날짜는 고3 연간 계획의 실전 모의고사 날(노트 27)이고, 화면에서 그 주만 바꿀 수 있다.
-  // 세 반이 같은 틀을 쓴다. o = { note 준비 안내, paper 부수를 셀 것, give 나눠 줄 숙제, check 검사할 숙제, other 바꿔 올 수 있는 반, hand 토요반에 넘기기, from 인수인계해 주는 반(토요일), print 금, 토 자료 인쇄(목요일), printed 목요일에 뽑아 둔 자료가 있음(금요일) }
+  // 세 반이 같은 틀을 쓴다. o = { note 준비 안내, paper 부수를 셀 것, give 나눠 줄 숙제, check 검사할 숙제, other 바꿔 올 수 있는 반, promise 늦게 끝나 남길 수 없어 인증 약속을 받음(금요일), hand 토요반에 넘기기, from 인수인계해 주는 반(토요일), print 금, 토 자료 인쇄(목요일), printed 목요일에 뽑아 둔 자료가 있음(금요일) }
   const oreum = (id, h, o) => [
     ...(o.from ? [{ id: id + '-take', phase: 0, when: h(-60) + ' 도착하면', task: `${o.from} 조교에게 인수인계 받기`, note: '단톡에 남긴 부수, 자료 위치, 못 끝낸 일부터 보기',
       subs: ['인쇄와 깔기가 어디까지 됐는지 확인', '못 한 인쇄와 못 깐 자리는 수업 전에 끝내기'], done: '수업 시작 전에 모든 자리에 자료가 깔려 있음' }] : []),
@@ -27,10 +27,10 @@ Views.tasks = function (el) {
       subs: [`수업 자료와 ${o.paper} 부수 확인`, '교재를 안 가져올 학생 몫 몇 부 더 뽑기'], done: '부족한 부수를 인쇄까지 함' },
     { id: id + '-seat', exam: true, phase: 0, when: h(-10) + ' 전', task: '시험지와 좌석별 OMR 깔기, 시계 확인', note: '옆 강의실에 수업이 있으면 시험 끝나는 시각을 미리 알리기', done: '자리마다 놓여 있고 시계가 맞음' },
     { id: id + '-exam', exam: true, phase: 1, when: h(0), task: '모의고사 감독', subs: ['정확한 시작 시각을 단톡에 적기', '남은 시간 알리기, 조는 학생 깨우기', '끝나기 5분 전에 가경쌤께 알려 드리기', 'OMR 걷기'], done: '걷은 OMR 장수와 시험 본 인원이 같음' },
-    { id: id + '-break', phase: 1, when: '쉬는 시간', task: '현장 숙제 검사와 챙기기', subs: [`현장 숙제 검사 한 번 하기 (${o.check})`, '지난 결석생 자료 수령 여부 확인', '지난 결석생 온라인 보강 수강 여부 확인'] },
+    { id: id + '-break', phase: 1, when: '쉬는 시간', task: '숙제 검사와 챙기기', subs: [`숙제 검사 하기 (${o.check})`, ...(o.promise ? ['못 한 숙제는 인증 약속 받아서 단톡에 알리기'] : []), '지난 결석생 자료 수령 여부 확인', '지난 결석생 온라인 보강 수강 여부 확인'] },
     { id: id + '-online', phase: 1, when: '수업 중', task: '온라인 숙제 확인', subs: ['온라인 숙제 미제출자 명단 만들기', '미제출자가 집에 가기 전에 입력하게 하기'], done: '미제출자마다 이유와 처리 결과를 적음' },
     { id: id + '-out', phase: 2, when: h(180) + ' 수업 끝나고', task: `나가는 학생에게 ${o.give} 나눠 주기`, done: '빈손으로 나간 학생이 없음' },
-    { id: id + '-after', phase: 2, when: h(180) + ' 이후', task: '마무리', subs: ['못 한 숙제 검사는 남겨서 하기', '결석생 자료에 이름 적어 데스크 책꽂이에 꽂기', '출결 기록하기' + (o.other ? ` (${o.other} 학생이 왔으면 이름을 단톡에)` : ''), '미제출자와 처리 결과를 단톡에 보고하기'], done: '출결에 빈칸이 없고 단톡 보고까지 마침' },
+    { id: id + '-after', phase: 2, when: h(180) + ' 이후', task: '마무리', subs: [...(o.promise ? [] : ['못 한 숙제 검사는 남겨서 하기']), '결석생 자료에 이름 적어 데스크 책꽂이에 꽂기', '출결 기록하기' + (o.other ? ` (${o.other} 학생이 왔으면 출결에 메모 남기기)` : ''), '미제출자와 처리 결과를 단톡에 보고하기'], done: '출결에 빈칸이 없고 단톡 보고까지 마침' },
     { id: id + '-omr', exam: true, phase: 2, when: '퇴근 전', task: 'OMR 스캔해서 선생님께 보내기', done: '걷은 장수와 스캔 장수가 같음' },
     ...(o.print ? [{ id: id + '-print', phase: 2, when: '퇴근 전까지', task: '금, 토 고3반 자료 인쇄', note: '빈 시간이 나면 먼저 시작',
       subs: ['금요일과 토요일에 쓸 수업 자료와 숙제 시험지 인쇄하기 (고3 모의고사 보는 주에는 시험지와 OMR까지)', '금요일 것과 토요일 것을 나눠 묶어 두기', '뽑은 부수와 자료 위치를 단톡에 올리기'], done: '금요일 조교가 단톡만 보고 시작할 수 있음' }] : []),
@@ -51,7 +51,7 @@ Views.tasks = function (el) {
     ] },
     { id: 'ot', course: 'y27-oreum-h2-suneung', tab: '목 고2 수능', items: h => oreum('ot', h, { paper: '복습 워크북', give: '복습 워크북', check: '교재, 복습 워크북', print: true }), exams: [] },
     { id: 'of', course: 'y27-oreum-go3-fri', tab: '금 고3 정규반', items: h => { const winter = h(-60) === '17:00';   // 목요일 반은 2월까지. 3월부터는 금요일 시간도 바뀐다
-      return oreum('of', h, { ...GO3, other: '토요반', hand: true, printed: winter, note: winter ? '앞 수업이 17:00에 끝나면 바로 시작. 목요일 조교가 단톡에 남긴 부수와 자료 위치부터 보기' : '' }); }, exams: ['2027-01-01', '2027-03-12', '2027-03-19'] },
+      return oreum('of', h, { ...GO3, other: '토요반', promise: true, hand: true, printed: winter, note: winter ? '앞 수업이 17:00에 끝나면 바로 시작. 목요일 조교가 단톡에 남긴 부수와 자료 위치부터 보기' : '' }); }, exams: ['2027-01-01', '2027-03-12', '2027-03-19'] },
     { id: 'os', course: 'y27-oreum-go3-sat', tab: '토 고3 정규반', items: h => oreum('os', h, { ...GO3, other: '금요반', from: '금요반' }), exams: ['2027-01-02', '2027-03-13', '2027-03-20'] },
     { id: 'term', term: true, name: '학기 중에만 하는 일', time: '내신 기간', items: [
       { id: 'term-handout', phase: 0, when: '수업 전', task: '학교별 유인물 있는지 확인' },
