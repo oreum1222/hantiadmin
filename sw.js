@@ -1,7 +1,8 @@
 // ═══ 운영 허브 PWA 서비스워커 ═══
 // 정책: 같은 출처(허브 코드/아이콘)는 네트워크 우선 → 항상 최신, 오프라인 시 캐시 폴백.
 //       GAS(script.google.com) 등 외부 요청은 절대 캐시하지 않음(로그인·DB·문자 실시간).
-const CACHE = 'mexx-hub-v20';
+// 배포할 때 이 번호와 index.html의 ?v= 번호를 함께 올린다. 번호가 다르면 새 파일과 옛 파일이 섞일 수 있다(2027-01-02 오름 상담 창)
+const CACHE = 'mexx-hub-v21';
 const SHELL = ['./', './index.html', './manifest.json', './fonts/material-symbols-subset-v3.woff2'];
 
 self.addEventListener('install', e => {

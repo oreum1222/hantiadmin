@@ -87,6 +87,12 @@ Views.tasks = function (el) {
       ] },
       { id: 'mat-su-4', label: '숙제 리포트 문자', act: '발송' },
     ] },
+    { group: '오름 고3 수능반', icon: 'print', items: [
+      { id: 'mat-go3-1', label: '숙제 인쇄' },
+      { id: 'mat-go3-2', label: '자료 인쇄' },
+      { id: 'mat-go3-3', label: '금요반 깔기' },
+      { id: 'mat-go3-4', label: '토요반 깔기' },
+    ] },
     { group: '학기 중 내신 자료', icon: 'school', term: true, items: [
       { id: 'mat-hy-1', label: '내신형 문항 모음 워크북' },
       { id: 'mat-hy-4', label: '학교별 유인물 자료', steps: [
@@ -175,7 +181,7 @@ Views.tasks = function (el) {
   <section class="card tk-fold">
     <details><summary><b>신규생이 오면 할 일</b><span>상담지, 주소록, 학습 진단, 안내 문자</span></summary>
       <ol class="list-decimal pl-5 space-y-1.5 text-[14px] pb-4">
-        <li>대면 상담지를 쓰고 <b>바로 단톡에 공유</b>하기<br><span class="text-on-surface-variant">파일명: YYMMDD_강의명_학생명_상담담당자명</span></li>
+        <li>대면 상담지를 쓰고 <b>바로 단톡에 공유</b>하기 <span class="text-on-surface-variant">(MEXX만. 오름은 첫 상담을 하지 않음)</span><br><span class="text-on-surface-variant">파일명: YYMMDD_강의명_학생명_상담담당자명</span></li>
         <li>솔라피 주소록에 학생과 학부모 모두 추가하기</li>
         <li>학습 진단 하게 하기</li>
         <li><a href="#message" class="underline underline-offset-2">문자 발송</a>에서 학생과 학부모에게 신규 문자 보내기 <span class="text-on-surface-variant">(템플릿 저장돼 있음)</span></li>
